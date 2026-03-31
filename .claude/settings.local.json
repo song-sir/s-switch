@@ -11,7 +11,20 @@
       "Bash(git init:*)",
       "Bash(git status:*)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(npm create:*)",
+      "Bash(npx create-tauri-app@latest --help)",
+      "Bash(rustc --version)",
+      "Bash(cargo --version)",
+      "Bash(npm --version)",
+      "Bash(npx:*)",
+      "Bash(cp -r s-switch-temp/src-tauri .)",
+      "Bash(cp -r s-switch-temp/src .)",
+      "Bash(cp -r s-switch-temp/public .)",
+      "Bash(cp -r s-switch-temp/.vscode .)",
+      "Bash(npm install:*)",
+      "Bash(cargo add:*)",
+      "Bash(cargo build:*)"
     ]
   }
 }

@@ -1,0 +1,61 @@
+export interface Resource {
+  id: string;
+  name: string;
+  category: "skill" | "agent" | "rule" | "common";
+  rel_path: string;
+  is_dir: boolean;
+  mtime: number | null;
+  scanned_at: string | null;
+}
+
+export interface Installation {
+  id: string;
+  resource_id: string;
+  platform: string;
+  scope: "user" | "project";
+  project_id: string | null;
+  symlink_path: string;
+  target_path: string;
+  created_at: string | null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  path: string;
+  pinned: boolean;
+  created_at: string | null;
+}
+
+export interface PlatformStatus {
+  id: string;
+  name: string;
+  detected: boolean;
+}
+
+export interface AppConfig {
+  repo_path: string;
+  platforms: Record<string, PlatformConfig>;
+}
+
+export interface PlatformConfig {
+  name: string;
+  user_config_dir: string;
+  project_config_dir: string;
+  mappings: Record<string, MappingConfig>;
+}
+
+export interface MappingConfig {
+  dir: string;
+  link_type: "file" | "directory";
+}
+
+export interface HealthReport {
+  installation_id: string;
+  resource_name: string;
+  symlink_path: string;
+  status: "ok" | "broken" | "orphaned";
+  detail: string | null;
+}
+
+export type Category = "skill" | "agent" | "rule" | "common";
