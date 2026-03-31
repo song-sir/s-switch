@@ -1,0 +1,23 @@
+
+**头脑风暴**
+现在要做一个应用可以管理 claude code 、opencode 这些智能体 agent 的 skills 、common 、agents、rules，该应用可以在 macOS 和 windows 上运行
+- skills 、common 、agents、rules 在一个目录下统一管理，目录默认为：~/.s-switch/ 可以设置指定其他目录
+- 通过软连接的方式将 skills 、common 、agents、rules 关联到智能体 agent（软连接不一定是文件，也可以是目录，例如：skills 的存放是否是 skills/security-review/SKILL.md，这样就需要将 security-review 这个目录管理到 用户级别或者项目级别）
+1）用户级别：所有的项目都可以使用
+例如：可以在 ~/.claude/agents/ 目录下创建软连接 security-reviewer.md 指向 ~/.s-switch/agents/security-reviewer.md，这样所有的项目都可以使用这个 agents
+2）项目级别：当前项目可以使用
+例如：
+项目目录：~/Downloads/workspace/Python/usong-server
+可以在：~/Downloads/workspace/Python/usong-server/.claude/agents 目录下创建软连接 security-reviewer.md 指向 ~/.s-switch/agents/security-reviewer.md，这样该项目可以使用这个 agents
+
+可以看看 github 有没有什么优秀的开源项目可以参考，我觉的 cc-switch：https://github.com/farion1231/cc-switch 这个 github 项目就不错，可以参考
+最后将输出内容保存到当前目录下，markdown 格式
+
+**这些是后面计划要实现的功能，可以考虑进去**
+1. 可以查看指定智能体 agent 都有哪些 skills 、common 、agents、rules
+2. 可以查看置顶项目都有哪些 skills 、common 、agents、rules
+3. MCP Server 管理
+4. 把 Codex 和 Gemini 智能体 agent 纳入管理
+
+./PRD.md 是根据上面的需求生成的一份产品需求文档
+
