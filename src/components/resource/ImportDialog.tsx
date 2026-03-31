@@ -50,7 +50,7 @@ export function ImportDialog({ onClose, onSuccess }: ImportDialogProps) {
           <option value="skill">Skill (directory)</option>
           <option value="agent">Agent (file)</option>
           <option value="rule">Rule (directory)</option>
-          <option value="common">Common (file)</option>
+          <option value="command">Command (file)</option>
         </select>
 
         <label className="block text-sm font-medium text-gray-700 mb-1">Source Path</label>

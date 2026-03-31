@@ -1,8 +1,9 @@
 export interface Resource {
   id: string;
   name: string;
-  category: "skill" | "agent" | "rule" | "common";
+  category: "skill" | "agent" | "rule" | "command";
   rel_path: string;
+  description: string | null;
   is_dir: boolean;
   mtime: number | null;
   scanned_at: string | null;
@@ -58,4 +59,4 @@ export interface HealthReport {
   detail: string | null;
 }
 
-export type Category = "skill" | "agent" | "rule" | "common";
+export type Category = "skill" | "agent" | "rule" | "command";

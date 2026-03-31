@@ -25,11 +25,13 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                     let name = entry.file_name().to_string_lossy().to_string();
                     let rel_path = format!("skills/{}", name);
                     let mtime = get_mtime(&path.join("SKILL.md"));
+                    let description = extract_description(&path.join("SKILL.md"));
                     resources.push(Resource {
                         id: Uuid::new_v4().to_string(),
                         name,
                         category: "skill".to_string(),
                         rel_path,
+                        description,
                         is_dir: true,
                         mtime,
                         scanned_at: Some(now.clone()),
@@ -45,11 +47,13 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                     let name = entry.file_name().to_string_lossy().to_string();
                     let rel_path = format!("agents/{}", name);
                     let mtime = get_mtime(&path);
+                    let description = extract_description(&path);
                     resources.push(Resource {
                         id: Uuid::new_v4().to_string(),
                         name,
                         category: "agent".to_string(),
                         rel_path,
+                        description,
                         is_dir: false,
                         mtime,
                         scanned_at: Some(now.clone()),
@@ -65,11 +69,24 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                     let name = entry.file_name().to_string_lossy().to_string();
                     let rel_path = format!("rules/{}", name);
                     let mtime = get_dir_mtime(&path);
+                    // Try to find a .md file in the rule directory for description
+                    let description = fs::read_dir(&path).ok().and_then(|entries| {
+                        for e in entries.flatten() {
+                            let p = e.path();
+                            if p.is_file() && p.extension().map_or(false, |ext| ext == "md") {
+                                if let Some(desc) = extract_description(&p) {
+                                    return Some(desc);
+                                }
+                            }
+                        }
+                        None
+                    });
                     resources.push(Resource {
                         id: Uuid::new_v4().to_string(),
                         name,
                         category: "rule".to_string(),
                         rel_path,
+                        description,
                         is_dir: true,
                         mtime,
                         scanned_at: Some(now.clone()),
@@ -77,19 +94,21 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                 }
             }
         }
-        "common" => {
+        "command" => {
             for entry in fs::read_dir(&category_dir)? {
                 let entry = entry?;
                 let path = entry.path();
                 if path.is_file() && path.extension().map_or(false, |e| e == "md") {
                     let name = entry.file_name().to_string_lossy().to_string();
-                    let rel_path = format!("common/{}", name);
+                    let rel_path = format!("commands/{}", name);
                     let mtime = get_mtime(&path);
+                    let description = extract_description(&path);
                     resources.push(Resource {
                         id: Uuid::new_v4().to_string(),
                         name,
-                        category: "common".to_string(),
+                        category: "command".to_string(),
                         rel_path,
+                        description,
                         is_dir: false,
                         mtime,
                         scanned_at: Some(now.clone()),
@@ -108,9 +127,30 @@ fn category_to_dirname(category: &str) -> &str {
         "skill" => "skills",
         "agent" => "agents",
         "rule" => "rules",
-        "common" => "common",
+        "command" => "commands",
         _ => category,
     }
+}
+
+fn extract_description(path: &Path) -> Option<String> {
+    let content = fs::read_to_string(path).ok()?;
+    if !content.starts_with("---") {
+        return None;
+    }
+    let rest = &content[3..];
+    let end = rest.find("---")?;
+    let frontmatter = &rest[..end];
+    for line in frontmatter.lines() {
+        let line = line.trim();
+        if line.starts_with("description:") {
+            let desc = line["description:".len()..].trim();
+            let desc = desc.trim_matches('"').trim_matches('\'');
+            if !desc.is_empty() {
+                return Some(desc.to_string());
+            }
+        }
+    }
+    None
 }
 
 fn get_mtime(path: &Path) -> Option<i64> {

@@ -24,7 +24,7 @@ pub fn default_config() -> AppConfig {
                     "skill":  { "dir": "skills",       "link_type": "directory" },
                     "agent":  { "dir": "agents",       "link_type": "file" },
                     "rule":   { "dir": "rules",        "link_type": "directory" },
-                    "common": { "dir": "rules/common", "link_type": "file" }
+                    "command": { "dir": "commands", "link_type": "file" }
                 }
             },
             "opencode": {
@@ -67,7 +67,7 @@ pub fn save_config(config: &AppConfig) -> Result<(), AppError> {
 
 pub fn ensure_repo_dirs(config: &AppConfig) -> Result<(), AppError> {
     let repo = expand_tilde(&config.repo_path);
-    for dir in &["skills", "agents", "rules", "common"] {
+    for dir in &["skills", "agents", "rules", "commands"] {
         fs::create_dir_all(repo.join(dir))?;
     }
     Ok(())

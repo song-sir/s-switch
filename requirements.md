@@ -21,3 +21,7 @@
 
 ./PRD.md 是根据上面的需求生成的一份产品需求文档
 
+
+1. skills 名字下面有一行字可以显示 SKILLS.md 文件中的 description 内容，如果一行显示全，就不全显示，当鼠标放在上面的时候可以显示全部 description 内容
+2. agents 也是名字下面有一行字可以显示 description 内容
+3. 不是 common 是 commands 这个一个记录到项目的 CLAUDE.md 中

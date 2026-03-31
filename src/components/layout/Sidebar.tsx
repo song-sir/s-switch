@@ -9,7 +9,7 @@ const categories: { id: Category | "all"; label: string; icon: string }[] = [
   { id: "skill", label: "Skills", icon: "\u{1F9E9}" },
   { id: "agent", label: "Agents", icon: "\u{1F916}" },
   { id: "rule", label: "Rules", icon: "\u{1F4CF}" },
-  { id: "common", label: "Common", icon: "\u{1F4CB}" },
+  { id: "command", label: "Commands", icon: "\u{1F4CB}" },
 ];
 
 export function Sidebar() {

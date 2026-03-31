@@ -7,6 +7,7 @@ pub struct Resource {
     pub name: String,
     pub category: String,
     pub rel_path: String,
+    pub description: Option<String>,
     pub is_dir: bool,
     pub mtime: Option<i64>,
     pub scanned_at: Option<String>,

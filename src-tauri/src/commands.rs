@@ -30,7 +30,7 @@ pub fn refresh_category(
 pub fn refresh_all(state: State<'_, AppState>) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
     let mut all = Vec::new();
-    for cat in &["skill", "agent", "rule", "common"] {
+    for cat in &["skill", "agent", "rule", "command"] {
         let resources =
             scanner::scan_category_dir(&config.repo_path, cat).map_err(|e| e.to_string())?;
         all.extend(resources);
@@ -170,7 +170,7 @@ pub fn import_from_local(
         "skill" => "skills",
         "agent" => "agents",
         "rule" => "rules",
-        "common" => "common",
+        "command" => "commands",
         _ => return Err(format!("Unknown category: {}", category)),
     };
 

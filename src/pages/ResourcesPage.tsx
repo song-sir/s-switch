@@ -8,7 +8,7 @@ import { ImportDialog } from "../components/resource/ImportDialog";
 import type { Category, Resource } from "../lib/types";
 
 const categoryTitles: Record<string, string> = {
-  all: "All Resources", skill: "Skills", agent: "Agents", rule: "Rules", common: "Common",
+  all: "All Resources", skill: "Skills", agent: "Agents", rule: "Rules", command: "Commands",
 };
 
 export function ResourcesPage() {

@@ -46,7 +46,7 @@ pub fn get_migrations() -> Vec<Migration> {
                 INSERT OR IGNORE INTO scan_state (category, status) VALUES ('skill', 'unloaded');
                 INSERT OR IGNORE INTO scan_state (category, status) VALUES ('agent', 'unloaded');
                 INSERT OR IGNORE INTO scan_state (category, status) VALUES ('rule', 'unloaded');
-                INSERT OR IGNORE INTO scan_state (category, status) VALUES ('common', 'unloaded');
+                INSERT OR IGNORE INTO scan_state (category, status) VALUES ('command', 'unloaded');
             "#,
             kind: MigrationKind::Up,
         },
