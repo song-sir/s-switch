@@ -7,7 +7,7 @@ AI Agent 资源管理器 — 通过软链接管理 skills、agents、rules、com
 四种资源类型：
 - **skills** — 目录型资源，每个 skill 是一个包含 `SKILL.md` 的目录
 - **agents** — 文件型资源，每个 agent 是一个 `.md` 文件
-- **rules** — 目录型资源，每个 rule 是一个子目录
+- **rules** — 可以是文件（单个 `.md`）或目录（包含多个 `.md` 文件）。目录型 rule 在 UI 中可展开显示子文件
 - **commands** — 文件型资源，每个 command 是一个 `.md` 文件（**注意：不是 common**）
 
 ## 技术栈
