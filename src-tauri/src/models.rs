@@ -1,0 +1,85 @@
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Resource {
+    pub id: String,
+    pub name: String,
+    pub category: String,
+    pub rel_path: String,
+    pub is_dir: bool,
+    pub mtime: Option<i64>,
+    pub scanned_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Installation {
+    pub id: String,
+    pub resource_id: String,
+    pub platform: String,
+    pub scope: String,
+    pub project_id: Option<String>,
+    pub symlink_path: String,
+    pub target_path: String,
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Project {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub pinned: bool,
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScanState {
+    pub category: String,
+    pub status: String,
+    pub scanned_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppConfig {
+    pub repo_path: String,
+    pub platforms: HashMap<String, PlatformConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlatformConfig {
+    pub name: String,
+    pub user_config_dir: String,
+    pub project_config_dir: String,
+    pub mappings: HashMap<String, MappingConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MappingConfig {
+    pub dir: String,
+    pub link_type: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlatformStatus {
+    pub id: String,
+    pub name: String,
+    pub detected: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InstallRequest {
+    pub resource_id: String,
+    pub platform: String,
+    pub scope: String,
+    pub project_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HealthReport {
+    pub installation_id: String,
+    pub resource_name: String,
+    pub symlink_path: String,
+    pub status: String,
+    pub detail: Option<String>,
+}
