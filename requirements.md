@@ -24,4 +24,8 @@
 
 1. skills 名字下面有一行字可以显示 SKILLS.md 文件中的 description 内容，如果一行显示全，就不全显示，当鼠标放在上面的时候可以显示全部 description 内容
 2. agents 也是名字下面有一行字可以显示 description 内容
-3. 不是 common 是 commands 这个一个记录到项目的 CLAUDE.md 中
+3. 不是 common 是 commands ，这个可以记录到项目的 CLAUDE.md 中，后面新的任务和新功能的实现就不会误解
+
+1. 从运行结果来看，并没有显示为单行截断文本，鼠标悬停显示完整内容
+
+1. 有什么方法可以让你看到实际的运行效果吗？还是不符合要求，这次请用心修复这个问题

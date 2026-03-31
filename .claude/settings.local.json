@@ -24,7 +24,9 @@
       "Bash(cp -r s-switch-temp/.vscode .)",
       "Bash(npm install:*)",
       "Bash(cargo add:*)",
-      "Bash(cargo build:*)"
+      "Bash(cargo build:*)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:1420)",
+      "Skill(agent-browser)"
     ]
   }
 }

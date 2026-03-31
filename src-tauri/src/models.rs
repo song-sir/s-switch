@@ -9,6 +9,7 @@ pub struct Resource {
     pub rel_path: String,
     pub description: Option<String>,
     pub is_dir: bool,
+    pub children: Option<Vec<Resource>>,
     pub mtime: Option<i64>,
     pub scanned_at: Option<String>,
 }

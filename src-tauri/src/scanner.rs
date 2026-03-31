@@ -33,6 +33,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         rel_path,
                         description,
                         is_dir: true,
+                        children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
                     });
@@ -55,6 +56,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         rel_path,
                         description,
                         is_dir: false,
+                        children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
                     });
@@ -66,28 +68,63 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                 let entry = entry?;
                 let path = entry.path();
                 if path.is_dir() {
+                    // Directory rule: scan children
                     let name = entry.file_name().to_string_lossy().to_string();
                     let rel_path = format!("rules/{}", name);
                     let mtime = get_dir_mtime(&path);
-                    // Try to find a .md file in the rule directory for description
-                    let description = fs::read_dir(&path).ok().and_then(|entries| {
-                        for e in entries.flatten() {
-                            let p = e.path();
-                            if p.is_file() && p.extension().map_or(false, |ext| ext == "md") {
-                                if let Some(desc) = extract_description(&p) {
-                                    return Some(desc);
+                    let mut children = Vec::new();
+                    let mut dir_description: Option<String> = None;
+
+                    if let Ok(sub_entries) = fs::read_dir(&path) {
+                        for sub in sub_entries.flatten() {
+                            let sp = sub.path();
+                            if sp.is_file() && sp.extension().map_or(false, |ext| ext == "md") {
+                                let child_name = sub.file_name().to_string_lossy().to_string();
+                                let child_rel = format!("rules/{}/{}", name, child_name);
+                                let child_desc = extract_description(&sp);
+                                if dir_description.is_none() {
+                                    dir_description = child_desc.clone();
                                 }
+                                children.push(Resource {
+                                    id: Uuid::new_v4().to_string(),
+                                    name: child_name,
+                                    category: "rule".to_string(),
+                                    rel_path: child_rel,
+                                    description: child_desc,
+                                    is_dir: false,
+                                    children: None,
+                                    mtime: get_mtime(&sp),
+                                    scanned_at: Some(now.clone()),
+                                });
                             }
                         }
-                        None
+                    }
+
+                    resources.push(Resource {
+                        id: Uuid::new_v4().to_string(),
+                        name,
+                        category: "rule".to_string(),
+                        rel_path,
+                        description: dir_description,
+                        is_dir: true,
+                        children: if children.is_empty() { None } else { Some(children) },
+                        mtime,
+                        scanned_at: Some(now.clone()),
                     });
+                } else if path.is_file() && path.extension().map_or(false, |ext| ext == "md") {
+                    // File rule: single .md file
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    let rel_path = format!("rules/{}", name);
+                    let mtime = get_mtime(&path);
+                    let description = extract_description(&path);
                     resources.push(Resource {
                         id: Uuid::new_v4().to_string(),
                         name,
                         category: "rule".to_string(),
                         rel_path,
                         description,
-                        is_dir: true,
+                        is_dir: false,
+                        children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
                     });
@@ -110,6 +147,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         rel_path,
                         description,
                         is_dir: false,
+                        children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
                     });

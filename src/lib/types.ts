@@ -5,6 +5,7 @@ export interface Resource {
   rel_path: string;
   description: string | null;
   is_dir: boolean;
+  children: Resource[] | null;
   mtime: number | null;
   scanned_at: string | null;
 }
