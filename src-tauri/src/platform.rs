@@ -1,1 +1,119 @@
-// platform — implemented in Task 4
+use crate::error::AppError;
+use crate::models::{AppConfig, PlatformConfig, PlatformStatus};
+use std::fs;
+use std::path::PathBuf;
+
+pub fn expand_tilde(path: &str) -> PathBuf {
+    if path.starts_with("~/") || path == "~" {
+        if let Some(home) = dirs::home_dir() {
+            return home.join(&path[2..]);
+        }
+    }
+    PathBuf::from(path)
+}
+
+pub fn default_config() -> AppConfig {
+    let json = r#"{
+        "repo_path": "~/.s-switch",
+        "platforms": {
+            "claude_code": {
+                "name": "Claude Code",
+                "user_config_dir": "~/.claude",
+                "project_config_dir": ".claude",
+                "mappings": {
+                    "skill":  { "dir": "skills",       "link_type": "directory" },
+                    "agent":  { "dir": "agents",       "link_type": "file" },
+                    "rule":   { "dir": "rules",        "link_type": "directory" },
+                    "common": { "dir": "rules/common", "link_type": "file" }
+                }
+            },
+            "opencode": {
+                "name": "OpenCode",
+                "user_config_dir": "~/.opencode",
+                "project_config_dir": ".opencode",
+                "mappings": {
+                    "agent": { "dir": "agents", "link_type": "file" }
+                }
+            }
+        }
+    }"#;
+    serde_json::from_str(json).unwrap()
+}
+
+pub fn load_config() -> Result<AppConfig, AppError> {
+    let repo_path = expand_tilde("~/.s-switch");
+    let config_path = repo_path.join("config.json");
+
+    if config_path.exists() {
+        let content = fs::read_to_string(&config_path)?;
+        let config: AppConfig = serde_json::from_str(&content)?;
+        Ok(config)
+    } else {
+        let config = default_config();
+        fs::create_dir_all(&repo_path)?;
+        let json = serde_json::to_string_pretty(&config)?;
+        fs::write(&config_path, json)?;
+        Ok(config)
+    }
+}
+
+pub fn save_config(config: &AppConfig) -> Result<(), AppError> {
+    let repo_path = expand_tilde(&config.repo_path);
+    let config_path = repo_path.join("config.json");
+    let json = serde_json::to_string_pretty(config)?;
+    fs::write(&config_path, json)?;
+    Ok(())
+}
+
+pub fn ensure_repo_dirs(config: &AppConfig) -> Result<(), AppError> {
+    let repo = expand_tilde(&config.repo_path);
+    for dir in &["skills", "agents", "rules", "common"] {
+        fs::create_dir_all(repo.join(dir))?;
+    }
+    Ok(())
+}
+
+pub fn detect_platforms(config: &AppConfig) -> Vec<PlatformStatus> {
+    config
+        .platforms
+        .iter()
+        .map(|(id, p)| {
+            let dir = expand_tilde(&p.user_config_dir);
+            PlatformStatus {
+                id: id.clone(),
+                name: p.name.clone(),
+                detected: dir.exists(),
+            }
+        })
+        .collect()
+}
+
+pub fn resolve_target_path(
+    platform: &PlatformConfig,
+    category: &str,
+    resource_name: &str,
+    scope: &str,
+    project_path: Option<&str>,
+) -> Result<PathBuf, AppError> {
+    let mapping = platform
+        .mappings
+        .get(category)
+        .ok_or_else(|| {
+            AppError::Config(format!(
+                "Platform '{}' does not support category '{}'",
+                platform.name, category
+            ))
+        })?;
+
+    let base = match scope {
+        "user" => expand_tilde(&platform.user_config_dir),
+        "project" => {
+            let proj = project_path
+                .ok_or_else(|| AppError::Config("Project path required for project scope".into()))?;
+            PathBuf::from(proj).join(&platform.project_config_dir)
+        }
+        _ => return Err(AppError::Config(format!("Invalid scope: {}", scope))),
+    };
+
+    Ok(base.join(&mapping.dir).join(resource_name))
+}
