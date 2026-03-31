@@ -73,7 +73,6 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                     let rel_path = format!("rules/{}", name);
                     let mtime = get_dir_mtime(&path);
                     let mut children = Vec::new();
-                    let mut dir_description: Option<String> = None;
 
                     if let Ok(sub_entries) = fs::read_dir(&path) {
                         for sub in sub_entries.flatten() {
@@ -82,9 +81,6 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                                 let child_name = sub.file_name().to_string_lossy().to_string();
                                 let child_rel = format!("rules/{}/{}", name, child_name);
                                 let child_desc = extract_description(&sp);
-                                if dir_description.is_none() {
-                                    dir_description = child_desc.clone();
-                                }
                                 children.push(Resource {
                                     id: Uuid::new_v4().to_string(),
                                     name: child_name,
@@ -105,7 +101,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         name,
                         category: "rule".to_string(),
                         rel_path,
-                        description: dir_description,
+                        description: None,
                         is_dir: true,
                         children: if children.is_empty() { None } else { Some(children) },
                         mtime,
