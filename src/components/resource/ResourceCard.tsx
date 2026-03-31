@@ -24,7 +24,11 @@ export function ResourceCard({ resource, onInstall }: ResourceCardProps) {
             </span>
           </div>
           {resource.description && (
-            <p className="text-xs text-gray-500 truncate" title={resource.description}>
+            <p
+              className="text-xs text-gray-500 overflow-hidden text-ellipsis whitespace-nowrap max-w-full"
+              style={{ display: "block" }}
+              title={resource.description}
+            >
               {resource.description}
             </p>
           )}
