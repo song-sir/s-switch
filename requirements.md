@@ -35,3 +35,5 @@
 1. rules 可以是文件或目录，如果是文件就正常显示；如果是目录可以展开显示目录下的规则文件
 
 1. rules 如果是目录没有 description 内容，目录下面的规则文件显示文件名和 description 内容，还有显示目录下的规则文件的方式可以优化一下
+
+1. 不显示 skills/{name} 、 agents/{name} 、 agents/{name} 、 rules/{name} 这些内容

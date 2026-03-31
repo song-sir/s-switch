@@ -58,7 +58,6 @@ export function ResourceCard({ resource, onInstall }: ResourceCardProps) {
               {resource.description}
             </p>
           )}
-          <p className="text-xs text-gray-400 mt-0.5">{resource.rel_path}</p>
         </div>
         <button
           onClick={() => onInstall(resource)}
