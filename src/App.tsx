@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { Sidebar } from "./components/layout/Sidebar";
 import { ResourcesPage } from "./pages/ResourcesPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { ProjectPage } from "./pages/ProjectPage";
 
 function App() {
   return (
@@ -11,7 +12,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/resources/all" replace />} />
           <Route path="/resources/:category" element={<ResourcesPage />} />
-          <Route path="/projects/:id" element={<div>Project Page</div>} />
+          <Route path="/projects/:id" element={<ProjectPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </main>

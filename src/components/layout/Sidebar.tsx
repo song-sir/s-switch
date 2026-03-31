@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { Category } from "../../lib/types";
+import { useProjects } from "../../hooks/useProjects";
+import { ProjectAddDialog } from "../project/ProjectAddDialog";
 
 const categories: { id: Category | "all"; label: string; icon: string }[] = [
   { id: "all", label: "All", icon: "\u{1F4E6}" },
@@ -12,13 +15,15 @@ const categories: { id: Category | "all"; label: string; icon: string }[] = [
 export function Sidebar() {
   const navigate = useNavigate();
   const { category } = useParams<{ category: string }>();
+  const { data: projects = [] } = useProjects();
+  const [showAddProject, setShowAddProject] = useState(false);
 
   return (
     <aside className="w-56 border-r border-gray-200 bg-white flex flex-col">
       <div className="p-4 border-b border-gray-200">
         <h1 className="text-lg font-bold">S-Switch</h1>
       </div>
-      <nav className="flex-1 p-2">
+      <nav className="flex-1 p-2 overflow-auto">
         <div className="text-xs font-semibold text-gray-400 uppercase px-2 py-1">Resources</div>
         {categories.map((cat) => (
           <button key={cat.id} onClick={() => navigate(`/resources/${cat.id}`)}
@@ -28,8 +33,21 @@ export function Sidebar() {
             <span>{cat.icon}</span>{cat.label}
           </button>
         ))}
-        <div className="text-xs font-semibold text-gray-400 uppercase px-2 py-1 mt-4">Projects</div>
-        <p className="px-3 py-1 text-xs text-gray-400">Coming soon...</p>
+        <div className="flex items-center justify-between mt-4 px-2 py-1">
+          <span className="text-xs font-semibold text-gray-400 uppercase">Projects</span>
+          <button onClick={() => setShowAddProject(true)}
+            className="text-xs text-blue-600 hover:text-blue-800">+ Add</button>
+        </div>
+        {projects.length === 0 ? (
+          <p className="px-3 py-1 text-xs text-gray-400">No projects registered.</p>
+        ) : (
+          projects.map((project) => (
+            <button key={project.id} onClick={() => navigate(`/projects/${project.id}`)}
+              className="w-full text-left px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-100 truncate">
+              {project.name}
+            </button>
+          ))
+        )}
       </nav>
       <div className="p-2 border-t border-gray-200">
         <button onClick={() => navigate("/settings")}
@@ -37,6 +55,12 @@ export function Sidebar() {
           \u2699 Settings
         </button>
       </div>
+      {showAddProject && (
+        <ProjectAddDialog
+          onClose={() => setShowAddProject(false)}
+          onSuccess={() => setShowAddProject(false)}
+        />
+      )}
     </aside>
   );
 }
