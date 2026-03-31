@@ -6,22 +6,39 @@ mod platform;
 mod scanner;
 mod symlink;
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
+use commands::AppState;
+use std::sync::Mutex;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let config = platform::load_config().expect("Failed to load config");
+    platform::ensure_repo_dirs(&config).expect("Failed to create repo directories");
+
     tauri::Builder::default()
+        .manage(AppState {
+            config: Mutex::new(config),
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:s-switch.db", db::get_migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            commands::scan_category,
+            commands::refresh_category,
+            commands::refresh_all,
+            commands::preview_resource,
+            commands::delete_resource,
+            commands::install_resource,
+            commands::uninstall_resource,
+            commands::register_project,
+            commands::import_from_local,
+            commands::list_platforms,
+            commands::verify_links,
+            commands::get_settings,
+            commands::update_settings,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
