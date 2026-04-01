@@ -7,7 +7,7 @@ AI Agent 资源管理器 — 通过软链接管理 skills、agents、rules、com
 四种资源类型（**category 值为单数，目录名为复数**）：
 - **skills** (category: `"skill"`) — 目录型资源，每个 skill 是一个包含 `SKILL.md` 的目录
 - **agents** (category: `"agent"`) — 文件型资源，每个 agent 是一个 `.md` 文件
-- **rules** (category: `"rule"`) — 可以是文件（单个 `.md`）或目录（包含多个 `.md` 文件）。目录型 rule 在 UI 中可展开显示子文件
+- **rules** (category: `"rule"`) — 可以是文件（单个 `.md`）或目录（包含多个 `.md` 文件）。目录型 rule 在 UI 中可展开显示子文件，子文件也支持独立安装/卸载
 - **commands** (category: `"command"`) — 文件型资源，每个 command 是一个 `.md` 文件（**注意：不是 common**）
 
 Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `description:` 字段提取描述。目录型 rule 自身不显示 description，其子文件各自显示。
@@ -17,16 +17,16 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 - Tauri 2.x (Rust) + React 18 + TypeScript + Vite
 - UI: TailwindCSS v4 + 原生组件（MVP 未使用 shadcn/ui）
 - 数据：文件系统扫描 + SQLite 持久化（项目） + 文件系统实时检测（安装状态）
-- 状态：Zustand (全局 UI) + TanStack Query (数据获取)
+- 状态：Zustand (全局 UI + 展开状态) + TanStack Query (数据获取)
 - 对话框：tauri-plugin-dialog（文件/目录选择）
-- SQLite：前端通过 `@tauri-apps/plugin-sql` 直接操作
+- SQLite：前端通过 `@tauri-apps/plugin-sql` 直接操作（仅用于项目管理，**不用于安装状态**）
 
 ## 架构
 
 - **入口**: `src-tauri/src/lib.rs`（Tauri 2 使用 `lib.rs` + `main.rs`，不是单独 `main.rs`）
 - **后端**: 单层架构，所有模块在 `src-tauri/src/` 下平铺，超过 ~500 行时按模块拆分
 - **前端**: `src/` 下按 pages/components/hooks/stores/lib 组织
-- **数据流**: Rust 后端处理文件系统操作（扫描、软链接），前端通过 plugin-sql 直接读写 SQLite（项目）。**安装状态通过 Rust command `check_resource_installed` 实时检测文件系统上的软链接，不依赖 SQLite**。
+- **数据流**: Rust 后端处理文件系统操作（扫描、软链接创建/删除/检测），前端通过 plugin-sql 直接读写 SQLite（仅项目管理）。**安装状态通过 Rust command `check_resource_installed` 实时检测文件系统上的软链接是否存在，不依赖 SQLite**。
 
 ### 后端文件 (`src-tauri/src/`)
 
@@ -36,54 +36,99 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `main.rs` | 调用 `lib.rs` 的 `run()` |
 | `commands.rs` | 所有 `#[tauri::command]` 函数（14 个），使用 `AppState` 管理共享配置 |
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取 |
-| `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测 |
-| `platform.rs` | 配置加载/保存，平台检测，路径解析，`expand_tilde()` |
+| `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
+| `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`sub_path_from_rel`、`expand_tilde`） |
 | `db.rs` | SQLite 迁移定义（4 张表 + migration v2） |
-| `models.rs` | 数据结构：Resource, Installation, Project, AppConfig 等 |
+| `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, InstallStatus, ProjectRef 等 |
 | `error.rs` | 统一错误类型 AppError |
 
 ### 前端文件 (`src/`)
 
 | 文件/目录 | 职责 |
 |-----------|------|
+| `App.tsx` | 路由定义 + `ScrollRestorer` 组件（保存/恢复各页面滚动位置） |
 | `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新，导入入口） |
-| `pages/ResourceDetailPage.tsx` | 资源详情页（frontmatter 展示 + 图标式安装/卸载管理） |
+| `pages/ResourceDetailPage.tsx` | 资源详情页（frontmatter 展示 + 图标式安装/卸载管理，支持顶层资源和 children 子文件） |
 | `pages/ProjectPage.tsx` | 项目详情页（占位） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
 | `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 项目列表 + 设置） |
 | `components/layout/Header.tsx` | 页面头部（标题 + 刷新按钮 + 操作按钮插槽） |
-| `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件） |
+| `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand） |
 | `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
 | `components/resource/ImportDialog.tsx` | 导入对话框（分类选择 + 本地路径浏览） |
-| `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用实际 SVG 图标，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
+| `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
-| `hooks/useInstallations.ts` | 安装/卸载 mutations + 安装状态查询（通过 Rust 后端 `check_resource_installed` 实时检测文件系统） |
+| `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
-| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏） |
-| `lib/types.ts` | TypeScript 类型定义（与 Rust models 对应） |
-| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers） |
-| `lib/db.ts` | 前端 SQLite helper（singleton Database，项目/安装记录的 typed query wrappers） |
+| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`） |
+| `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category 等） |
+| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`） |
+| `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目的 typed query wrappers） |
+| `icons/extracted/` | 平台 SVG 图标集（claude.svg, opencode-logo-light.svg 等） |
 
 ## 资源仓库
 
 - 默认路径: `~/.s-switch/`
 - 目录结构: `skills/`, `agents/`, `rules/`, `commands/`
-- 配置文件: `~/.s-switch/config.json`
-- 数据库: SQLite `s-switch.db`（通过 tauri-plugin-sql 管理，存在应用数据目录下）
+- 配置文件: `~/.s-switch/config.json`（启动时自动与 `default_config()` 合并，修正过期路径和补充缺失 mappings）
+- 数据库: SQLite `s-switch.db`（通过 tauri-plugin-sql 管理，存在 `~/Library/Application Support/com.s-switch.app/`）
 
-## SQLite 表结构
+## SQLite 用途
 
-- **resources** — 扫描到的资源缓存（id, name, category, rel_path, is_dir, mtime, scanned_at）
-- **installations** — 安装记录（id, resource_id, resource_name, category, platform, scope, project_id, symlink_path, target_path, created_at）。migration v2 新增 resource_name 和 category 列
+SQLite **仅用于项目管理**，不用于安装状态跟踪：
 - **projects** — 注册的项目（id, name, path UNIQUE, pinned, created_at）
-- **scan_state** — 分类扫描状态跟踪
+- **resources / installations / scan_state** — 表存在但**不再使用**（安装状态改为文件系统实时检测）
 
-## 扫描策略
+## 安装/卸载核心流程
 
-- **懒加载**: 启动时不扫描内容，点击分类时才加载
-- **手动刷新**: 每个分类有刷新按钮，支持全局刷新
-- Resource 有 `children` 字段支持目录型 rule 的子文件列表
+### 安装状态检测（source of truth = 文件系统）
+
+```
+前端 useResourceInstallStatus()
+  → Rust check_resource_installed(name, rel_path, category, projects)
+    → 对每个平台 × 每个 scope:
+        sub_path = sub_path_from_rel(rel_path)  // "rules/common/security.md" → "common/security.md"
+        target = resolve_target_path(platform, category, sub_path, scope)
+        installed = symlink::check_target(target, source) == AlreadyLinked
+    → 返回 Vec<InstallStatus>
+```
+
+### 安装
+
+```
+前端 useInstallResource.mutateAsync(params)
+  → Rust install_resource(name, rel_path, is_dir, category, platform_id, scope)
+    → sub_path = sub_path_from_rel(rel_path)
+    → target = resolve_target_path(...)
+    → check_target:
+        Clear → create_link(source, target)
+        AlreadyLinked → 返回已有记录
+        RegularExists + is_dir → clean_dir_for_symlink(target) → create_link
+        RegularExists + !is_dir → 报错冲突
+  → onSettled: invalidateQueries(["install-status"]) → 自动重新检测
+```
+
+### 卸载
+
+```
+前端 useUninstallResource.mutateAsync({ symlinkPath })
+  → Rust uninstall_resource(symlink_path)
+    → symlink::remove_link(path)  // fs::remove_file 对文件和目录软链接都有效
+  → onSettled: invalidateQueries(["install-status"]) → 自动重新检测
+```
+
+### Rules 特殊处理
+
+- **目录 rule 安装**：如果目标已存在为普通目录（含其他软链接），先调用 `clean_dir_for_symlink` 清理目录内所有软链接后删除空目录，再创建目录软链接
+- **子文件 rule 安装**：通过 `sub_path_from_rel` 保留父目录路径，如 `"rules/common/security.md"` → target `~/.claude/rules/common/security.md`
+- **详情页查找**：`ResourceDetailPage` 同时搜索顶层 resources 和 `children` 数组，确保子文件也能打开详情页
+
+## UX 细节
+
+- **滚动位置恢复**：`App.tsx` 中的 `ScrollRestorer` 组件通过 scroll 事件实时记录位置，路由变化时用 MutationObserver + rAF + 300ms timeout 等待异步内容渲染后恢复
+- **展开状态持久化**：目录型 rule 的展开/折叠状态存在 Zustand store（`expandedResources: Set<string>`），导航离开再返回后不丢失
+- **配置自动合并**：`load_config()` 加载 `config.json` 后与 `default_config()` 合并，自动修正过期路径（如 `~/.opencode` → `~/.config/opencode`）、删除废弃 mapping（`common`）、补充新增 mapping（`command`、`skill`）
 
 ## 平台映射
 
@@ -98,24 +143,13 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 - **user** — 安装到 `~/.claude/skills/` 等，所有项目可用
 - **project** — 安装到 `<project>/.claude/skills/` 等，仅该项目可用
 
-## 安装/卸载交互
-
-在资源详情页通过平台图标切换安装状态（cc-switch 风格）：
-- **原色图标 + 平台色背景 + ring 边框** = 已安装，点击卸载
-- **opacity-30 + grayscale** = 未安装，hover 时 opacity-60，点击安装
-- 不支持当前资源类型的平台图标不显示
-- 布局：用户级别图标左对齐（无文字标签），项目级别逐行列出（项目名 + 图标）
-- 平台颜色：Claude Code 橙色（orange-500），OpenCode 绿色（emerald-500）
-- **安装状态检测**：通过 Rust 后端 `check_resource_installed` 实时检测文件系统上的软链接，不依赖 SQLite。每次安装/卸载后通过 TanStack Query invalidation 重新检测。
-- 图标文件：`src/icons/extracted/claude.svg`（Claude Code）、`src/icons/extracted/opencode-logo-light.svg`（OpenCode）
-
 ## 路由
 
 | 路径 | 页面 |
 |------|------|
 | `/` | 重定向到 `/resources/all` |
 | `/resources/:category` | 资源列表页 |
-| `/resources/detail/:category/:name` | 资源详情页 |
+| `/resources/detail/:category/:name` | 资源详情页（支持顶层资源和目录 rule 子文件） |
 | `/projects/:id` | 项目详情页（占位） |
 | `/settings` | 设置页 |
 
@@ -132,47 +166,28 @@ npx tsc --noEmit     # TypeScript 类型检查
 
 ### MVP v0.1.0 — 已完成 (2026-03-31)
 
-13 个 Task 全部实现，核心功能可用：
-
-| 功能 | 状态 | 说明 |
-|------|------|------|
-| 项目脚手架 | ✅ | Tauri 2.x + React + TS + 所有依赖 |
-| 数据模型 + 错误类型 | ✅ | Resource, Installation, Project, AppConfig |
-| SQLite 迁移 | ✅ | resources, installations, projects, scan_state 四张表 |
-| 平台适配器 | ✅ | Claude Code + OpenCode，配置化可扩展 |
-| 文件系统扫描 | ✅ | 懒加载 + 手动刷新 + YAML frontmatter description 提取 |
-| 软链接引擎 | ✅ | 跨平台创建/删除/验证，冲突检测，Windows junction 降级 |
-| Tauri Commands | ✅ | 13 个 command 连接所有后端模块 |
-| 前端基础设施 | ✅ | Tailwind v4 + Router + TanStack Query + Zustand |
-| 侧边栏 + 资源列表 | ✅ | 分类导航，懒加载，刷新 |
-| 安装对话框 | ✅ | 平台选择 + 用户/项目级作用域 |
-| 导入对话框 | ✅ | 本地路径导入 + 原生文件选择器 |
-| 设置页 | ✅ | 仓库路径配置 + 平台展示 |
-| 项目管理 | ✅ | 注册项目 + 侧边栏列表（内存缓存） |
+13 个 Task 全部实现，核心功能可用：项目脚手架、数据模型、SQLite 迁移、平台适配器、文件系统扫描、软链接引擎、Tauri Commands、前端基础设施（Tailwind v4 + Router + TanStack Query + Zustand）、侧边栏 + 资源列表、安装/导入对话框、设置页、项目管理。
 
 ### MVP 后续优化 — 已完成 (2026-03-31)
 
-| 优化 | 说明 |
-|------|------|
-| common → commands 重命名 | 全局替换，category 值 `"command"`，目录 `commands/` |
-| Description 显示 | 从 frontmatter 提取，单行截断 + hover tooltip |
-| Rules 文件/目录支持 | 文件型直接显示，目录型可展开子文件列表 |
-| 移除 rel_path 显示 | 卡片不再显示 `skills/xxx` 等路径 |
+common → commands 重命名、Description 显示、Rules 文件/目录支持、移除 rel_path 显示。
 
 ### v0.2 增强体验 — 已完成 (2026-04-01)
 
-| 功能 | 状态 | 说明 |
-|------|------|------|
-| OpenCode 路径修正 | ✅ | `user_config_dir` 从 `~/.opencode` 改为 `~/.config/opencode` |
-| OpenCode 资源扩展 | ✅ | 新增 skill 和 command 支持（不支持 rule，后续计划） |
-| SQLite migration v2 | ✅ | installations 表新增 resource_name 和 category 列 |
-| 前端 DB helper | ✅ | `src/lib/db.ts` — singleton Database + typed query wrappers |
-| 项目持久化 | ✅ | 项目保存到 SQLite，重启后不丢失。去掉前端内存缓存 |
-| 安装记录持久化 | ✅ | 安装/卸载操作同步写入 SQLite，支持按资源名查询安装状态 |
-| PlatformIcon 组件 | ✅ | 亮色渐变=已安装，暗色=未安装，hover tooltip，点击切换 |
-| 资源详情页 | ✅ | 新路由，展示 YAML frontmatter + 图标式安装管理 |
-| ResourceCard 跳转 | ✅ | 点击卡片跳转详情页，移除原 Install 按钮 |
-| 移除 InstallDialog | ✅ | 安装/卸载完全在详情页完成，删除旧对话框组件 |
+OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB helper、项目持久化、安装记录持久化、PlatformIcon 组件、资源详情页、ResourceCard 跳转、移除 InstallDialog。
+
+### v0.2.1 Bug 修复 — 已完成 (2026-04-02)
+
+| 修复 | 说明 |
+|------|------|
+| 配置自动合并 | `load_config()` 合并默认配置，修正 OpenCode 路径、补充缺失 mappings、删除废弃 `common` |
+| 安装状态改为文件系统检测 | 抛弃 SQLite 检测（`dbInsertInstallation` 从未成功写入），新增 Rust `check_resource_installed` 命令实时检测软链接 |
+| 平台图标换为实际 SVG | 从 `src/icons/extracted/` 导入 claude.svg / opencode-logo-light.svg，cc-switch 风格高亮/置灰 |
+| Rules 路径解析修复 | `resolve_target_path` 改用 `sub_path_from_rel(rel_path)` 替代 `resource_name`，修复子文件路径丢失父目录问题 |
+| Rules 目录冲突处理 | 安装目录 rule 时如目标已存在为普通目录，先 `clean_dir_for_symlink` 清理再安装 |
+| Rules 子文件详情页 | `ResourceDetailPage` 查找资源时同时搜索 `children` 数组 |
+| 展开状态持久化 | `ResourceCard` 展开状态从 `useState` 改为 Zustand store |
+| 滚动位置恢复 | `ScrollRestorer` 组件通过 scroll 事件 + MutationObserver 保存/恢复各页面滚动位置 |
 
 ### 待实现功能（路线图）
 
@@ -191,6 +206,10 @@ npx tsc --noEmit     # TypeScript 类型检查
 **v1.0 — 完整版本**
 - 资源市场、版本管理、云同步、CLI 工具
 
+## 参考项目
+
+- **cc-switch**（`/Users/user/Downloads/workspace/usong/cc-switch`）— 类似功能的参考实现，可参考其图标样式、toggle 交互、平台配置
+
 ## 文档
 
 | 文件 | 说明 |
@@ -198,32 +217,15 @@ npx tsc --noEmit     # TypeScript 类型检查
 | `PRD.md` | 产品需求文档（完整版，含竞品分析和路线图） |
 | `requirements.md` | 原始需求描述 |
 | `docs/superpowers/specs/2026-03-31-s-switch-design.md` | MVP 架构设计 spec |
-| `docs/superpowers/specs/2026-04-01-s-switch-v0.2-design.md` | v0.2 设计 spec（详情页、项目持久化、图标安装） |
-| `docs/superpowers/plans/2026-03-31-s-switch-mvp.md` | MVP 实现计划（13 个 Task） |
-| `docs/superpowers/plans/2026-04-01-s-switch-v0.2.md` | v0.2 实现计划（10 个 Task） |
+| `docs/superpowers/specs/2026-04-01-s-switch-v0.2-design.md` | v0.2 设计 spec |
+| `docs/superpowers/plans/2026-03-31-s-switch-mvp.md` | MVP 实现计划 |
+| `docs/superpowers/plans/2026-04-01-s-switch-v0.2.md` | v0.2 实现计划 |
 
 ## 踩坑记录与修复原则
 
-### 教训：安装状态检测修了 3 轮才修好（2026-04-01）
+### 修复原则（必须遵守）
 
-**问题时间线**：
-- 第 1 轮：用户报告 4 个问题（OpenCode 路径、图标不显示、高亮不明显、卸载失败）。我修改了 `load_config` 合并逻辑和 PlatformIcon 样式，但**没有实际运行 app 验证**，也**没有检查磁盘上的 config.json 实际内容**。
-- 第 2 轮：用户再次报告图标要用实际 SVG、卸载仍然失败。我替换了图标并加了 try/catch，但**仍然在猜测卸载失败的原因**（race condition? 参数不匹配?），没有去查 SQLite 数据库里到底有没有数据。
-- 第 3 轮：用户再次报告同样的问题。这次我**直接查了 SQLite 数据库**，发现 `installations` 表是空的——`dbInsertInstallation` 从未成功写入。根因找到后，改为文件系统实时检测，彻底解决。
-
-**三轮失败的根因分析**：
-
-| 错误 | 应该怎么做 |
-|------|-----------|
-| 只看代码逻辑没有验证运行时状态 | **先检查实际数据**：查磁盘文件、查数据库、看 console 日志 |
-| 假设 config.json 是旧的就是 bug | **先看磁盘上的实际文件**：`cat ~/.s-switch/config.json` |
-| 反复猜测卸载失败原因（race condition、query key 不匹配） | **查数据库证实/证伪**：`sqlite3 xxx.db "SELECT * FROM installations"` |
-| 给 SQLite 写入加 try/catch 和 onSettled 来"修复" | **找根因而非加防御代码**：如果数据从未写入成功，加再多 error handling 也没用 |
-| 没有质疑"SQLite 作为安装状态 source of truth"这个架构决策 | **质疑架构假设**：安装状态的 source of truth 应该是文件系统（软链接是否存在），不是 SQLite 记录 |
-
-### 修复原则（在此项目中必须遵守）
-
-1. **Bug 修复前先验证运行时状态**：查磁盘文件（`cat`/`ls -la`）、查数据库（`sqlite3`）、看 Tauri dev console 日志。不要只看代码推理。
+1. **Bug 修复前先验证运行时状态**：查磁盘文件（`cat`/`ls -la`）、查数据库（`sqlite3 "~/Library/Application Support/com.s-switch.app/s-switch.db"`）、看 Tauri dev console 日志。不要只看代码推理。
 2. **不要猜测 bug 原因**：如果不确定问题在哪，加 `console.log`/`println!` 或直接查数据来定位，不要基于"可能是"来写修复代码。
 3. **Source of truth 选择**：文件系统操作（软链接）的状态应该通过文件系统检测，不要用数据库做中间层。数据库适合存业务数据（项目列表），不适合做"缓存文件系统状态"。
 4. **一次修不好就停下来查数据**：如果用户报告同一个问题第二次，说明之前的修复是无效的。此时必须停止猜测，直接查运行时数据。
