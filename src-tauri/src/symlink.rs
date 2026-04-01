@@ -87,6 +87,47 @@ pub fn remove_link(target: &Path) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Clean up a regular directory so it can be replaced with a directory symlink.
+/// Removes all symlinks inside the directory, then removes the directory itself.
+/// Fails if the directory contains non-symlink files (to avoid data loss).
+pub fn clean_dir_for_symlink(target: &Path) -> Result<(), AppError> {
+    if !target.is_dir() {
+        return Err(AppError::Conflict(format!(
+            "Not a directory: {}",
+            target.display()
+        )));
+    }
+
+    // First pass: remove all symlinks, check for non-symlink entries
+    let mut has_regular_files = false;
+    if let Ok(entries) = fs::read_dir(target) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if let Ok(meta) = path.symlink_metadata() {
+                if meta.file_type().is_symlink() {
+                    fs::remove_file(&path)?;
+                } else {
+                    has_regular_files = true;
+                }
+            }
+        }
+    }
+
+    if has_regular_files {
+        return Err(AppError::Conflict(format!(
+            "Directory contains non-symlink files, cannot replace: {}",
+            target.display()
+        )));
+    }
+
+    // Directory should be empty now, remove it
+    fs::remove_dir(target).map_err(|e| {
+        AppError::Io(format!("Failed to remove directory {}: {}", target.display(), e))
+    })?;
+
+    Ok(())
+}
+
 pub fn verify_link(symlink_path: &Path, expected_source: &Path) -> String {
     if symlink_path.symlink_metadata().is_err() {
         return "broken".to_string();

@@ -82,11 +82,12 @@ pub fn install_resource(
         .get(&platform_id)
         .ok_or_else(|| format!("Unknown platform: {}", platform_id))?;
 
+    let sub_path = platform::sub_path_from_rel(&resource_rel_path);
     let source = platform::expand_tilde(&config.repo_path).join(&resource_rel_path);
     let target = platform::resolve_target_path(
         platform_config,
         &category,
-        &resource_name,
+        sub_path,
         &scope,
         project_path.as_deref(),
     )
@@ -114,10 +115,16 @@ pub fn install_resource(
             ));
         }
         symlink::LinkCheck::RegularExists => {
-            return Err(format!(
-                "CONFLICT:REGULAR_EXISTS:{}:Target already exists",
-                target.display()
-            ));
+            // For directory resources, clean up existing regular dir
+            // (may contain individual file symlinks from previous installs)
+            if resource_is_dir {
+                symlink::clean_dir_for_symlink(&target).map_err(|e| e.to_string())?;
+            } else {
+                return Err(format!(
+                    "CONFLICT:REGULAR_EXISTS:{}:Target already exists",
+                    target.display()
+                ));
+            }
         }
     }
 
@@ -152,24 +159,24 @@ pub fn check_resource_installed(
     project_paths: Vec<ProjectRef>,
 ) -> Result<Vec<InstallStatus>, String> {
     let config = state.config.lock().unwrap();
+    let sub_path = platform::sub_path_from_rel(&resource_rel_path);
     let source = platform::expand_tilde(&config.repo_path).join(&resource_rel_path);
     let mut results = Vec::new();
 
     for (pid, pconfig) in &config.platforms {
-        // Skip platforms that don't support this category
         if !pconfig.mappings.contains_key(&category) {
             continue;
         }
 
         // Check user scope
         let user_target = platform::resolve_target_path(
-            pconfig, &category, &resource_name, "user", None,
+            pconfig, &category, sub_path, "user", None,
         ).map_err(|e| e.to_string())?;
 
-        let installed = match symlink::check_target(&user_target, &source) {
-            symlink::LinkCheck::AlreadyLinked => true,
-            _ => false,
-        };
+        let installed = matches!(
+            symlink::check_target(&user_target, &source),
+            symlink::LinkCheck::AlreadyLinked
+        );
         results.push(InstallStatus {
             platform: pid.clone(),
             scope: "user".to_string(),
@@ -181,13 +188,13 @@ pub fn check_resource_installed(
         // Check each project scope
         for proj in &project_paths {
             let proj_target = platform::resolve_target_path(
-                pconfig, &category, &resource_name, "project", Some(&proj.path),
+                pconfig, &category, sub_path, "project", Some(&proj.path),
             ).map_err(|e| e.to_string())?;
 
-            let installed = match symlink::check_target(&proj_target, &source) {
-                symlink::LinkCheck::AlreadyLinked => true,
-                _ => false,
-            };
+            let installed = matches!(
+                symlink::check_target(&proj_target, &source),
+                symlink::LinkCheck::AlreadyLinked
+            );
             results.push(InstallStatus {
                 platform: pid.clone(),
                 scope: "project".to_string(),

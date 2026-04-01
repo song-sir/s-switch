@@ -119,7 +119,7 @@ pub fn detect_platforms(config: &AppConfig) -> Vec<PlatformStatus> {
 pub fn resolve_target_path(
     platform: &PlatformConfig,
     category: &str,
-    resource_name: &str,
+    resource_sub_path: &str,
     scope: &str,
     project_path: Option<&str>,
 ) -> Result<PathBuf, AppError> {
@@ -143,5 +143,16 @@ pub fn resolve_target_path(
         _ => return Err(AppError::Config(format!("Invalid scope: {}", scope))),
     };
 
-    Ok(base.join(&mapping.dir).join(resource_name))
+    Ok(base.join(&mapping.dir).join(resource_sub_path))
+}
+
+/// Extract sub-path from rel_path by stripping the category directory prefix.
+/// e.g. "rules/common/security.md" → "common/security.md"
+///      "skills/my-skill" → "my-skill"
+pub fn sub_path_from_rel(rel_path: &str) -> &str {
+    // Strip "skills/", "agents/", "rules/", "commands/" prefix
+    rel_path
+        .find('/')
+        .map(|i| &rel_path[i + 1..])
+        .unwrap_or(rel_path)
 }
