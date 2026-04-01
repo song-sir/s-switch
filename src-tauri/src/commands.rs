@@ -141,6 +141,66 @@ pub fn uninstall_resource(symlink_path: String) -> Result<(), String> {
     symlink::remove_link(&path).map_err(|e| e.to_string())
 }
 
+/// Check if a resource is installed for each platform+scope combination.
+/// Returns a list of { platform, scope, project_id?, symlink_path, installed }.
+#[tauri::command]
+pub fn check_resource_installed(
+    state: State<'_, AppState>,
+    resource_name: String,
+    resource_rel_path: String,
+    category: String,
+    project_paths: Vec<ProjectRef>,
+) -> Result<Vec<InstallStatus>, String> {
+    let config = state.config.lock().unwrap();
+    let source = platform::expand_tilde(&config.repo_path).join(&resource_rel_path);
+    let mut results = Vec::new();
+
+    for (pid, pconfig) in &config.platforms {
+        // Skip platforms that don't support this category
+        if !pconfig.mappings.contains_key(&category) {
+            continue;
+        }
+
+        // Check user scope
+        let user_target = platform::resolve_target_path(
+            pconfig, &category, &resource_name, "user", None,
+        ).map_err(|e| e.to_string())?;
+
+        let installed = match symlink::check_target(&user_target, &source) {
+            symlink::LinkCheck::AlreadyLinked => true,
+            _ => false,
+        };
+        results.push(InstallStatus {
+            platform: pid.clone(),
+            scope: "user".to_string(),
+            project_id: None,
+            symlink_path: user_target.to_string_lossy().to_string(),
+            installed,
+        });
+
+        // Check each project scope
+        for proj in &project_paths {
+            let proj_target = platform::resolve_target_path(
+                pconfig, &category, &resource_name, "project", Some(&proj.path),
+            ).map_err(|e| e.to_string())?;
+
+            let installed = match symlink::check_target(&proj_target, &source) {
+                symlink::LinkCheck::AlreadyLinked => true,
+                _ => false,
+            };
+            results.push(InstallStatus {
+                platform: pid.clone(),
+                scope: "project".to_string(),
+                project_id: Some(proj.id.clone()),
+                symlink_path: proj_target.to_string_lossy().to_string(),
+                installed,
+            });
+        }
+    }
+
+    Ok(results)
+}
+
 #[tauri::command]
 pub fn register_project(name: String, path: String) -> Result<Project, String> {
     let full_path = platform::expand_tilde(&path);

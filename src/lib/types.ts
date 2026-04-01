@@ -61,3 +61,16 @@ export interface HealthReport {
 }
 
 export type Category = "skill" | "agent" | "rule" | "command";
+
+export interface ProjectRef {
+  id: string;
+  path: string;
+}
+
+export interface InstallStatus {
+  platform: string;
+  scope: string;
+  project_id: string | null;
+  symlink_path: string;
+  installed: boolean;
+}

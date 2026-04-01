@@ -4,12 +4,12 @@ import { api } from "../lib/tauri";
 import { useProjects } from "../hooks/useProjects";
 import {
   usePlatforms,
-  useResourceInstallations,
+  useResourceInstallStatus,
   useInstallResource,
   useUninstallResource,
 } from "../hooks/useInstallations";
 import { PlatformIcon } from "../components/resource/PlatformIcon";
-import type { Category, Installation } from "../lib/types";
+import type { Category, InstallStatus } from "../lib/types";
 
 function parseFrontmatter(content: string): Record<string, string> | null {
   if (!content.startsWith("---")) return null;
@@ -42,7 +42,6 @@ export function ResourceDetailPage() {
   const { category, name } = useParams<{ category: string; name: string }>();
   const navigate = useNavigate();
 
-  // Find the resource by scanning the category
   const { data: resources = [] } = useQuery({
     queryKey: ["resources", category],
     queryFn: () => api.scanCategory(category!),
@@ -50,24 +49,28 @@ export function ResourceDetailPage() {
   });
   const resource = resources.find((r) => r.name === name);
 
-  // Load frontmatter content
   const { data: content } = useQuery({
     queryKey: ["preview", resource?.rel_path],
     queryFn: () => api.previewResource(resource!.rel_path),
     enabled: !!resource,
   });
-
   const frontmatter = content ? parseFrontmatter(content) : null;
 
-  // Load platforms and installations
   const { data: platforms = [] } = usePlatforms();
-  const { data: installations = [] } = useResourceInstallations(name ?? "", category ?? "");
   const { data: projects = [] } = useProjects();
+
+  // Filesystem-based install status detection
+  const projectRefs = projects.map((p) => ({ id: p.id, path: p.path }));
+  const { data: installStatuses = [] } = useResourceInstallStatus(
+    resource?.name ?? "",
+    resource?.rel_path ?? "",
+    resource?.category ?? "",
+    projectRefs,
+  );
 
   const installMutation = useInstallResource();
   const uninstallMutation = useUninstallResource();
 
-  // Get platforms that support this category
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: api.getSettings,
@@ -78,37 +81,38 @@ export function ResourceDetailPage() {
     return config?.mappings[category as Category] !== undefined;
   });
 
-  // Check if a resource is installed for a given platform + scope
-  const findInstallation = (platformId: string, scope: "user" | "project", projectId?: string): Installation | undefined => {
-    return installations.find(
-      (inst) =>
-        inst.platform === platformId &&
-        inst.scope === scope &&
-        (scope === "user" ? true : inst.project_id === projectId),
+  // Find install status from filesystem check results
+  const findStatus = (platformId: string, scope: "user" | "project", projectId?: string): InstallStatus | undefined => {
+    return installStatuses.find(
+      (s) =>
+        s.platform === platformId &&
+        s.scope === scope &&
+        (scope === "user" ? true : s.project_id === projectId),
     );
   };
 
   const handleToggle = async (platformId: string, scope: "user" | "project", projectId?: string, projectPath?: string) => {
     if (!resource) return;
-    const existing = findInstallation(platformId, scope, projectId);
-    if (existing) {
-      await uninstallMutation.mutateAsync({
-        installationId: existing.id,
-        symlinkPath: existing.symlink_path,
-        resourceName: resource.name,
-        category: resource.category,
-      });
-    } else {
-      await installMutation.mutateAsync({
-        resourceName: resource.name,
-        resourceRelPath: resource.rel_path,
-        resourceIsDir: resource.is_dir,
-        category: resource.category,
-        platformId,
-        scope,
-        projectPath: scope === "project" ? projectPath : undefined,
-        projectId: scope === "project" ? projectId : undefined,
-      });
+    const status = findStatus(platformId, scope, projectId);
+    try {
+      if (status?.installed) {
+        // Uninstall: delete the symlink
+        await uninstallMutation.mutateAsync({ symlinkPath: status.symlink_path });
+      } else {
+        // Install: create symlink
+        await installMutation.mutateAsync({
+          resourceName: resource.name,
+          resourceRelPath: resource.rel_path,
+          resourceIsDir: resource.is_dir,
+          category: resource.category,
+          platformId,
+          scope,
+          projectPath: scope === "project" ? projectPath : undefined,
+          projectId: scope === "project" ? projectId : undefined,
+        });
+      }
+    } catch (err) {
+      console.error("Toggle failed:", err);
     }
   };
 
@@ -158,7 +162,7 @@ export function ResourceDetailPage() {
               key={p.id}
               platformId={p.id}
               platformName={p.name}
-              active={!!findInstallation(p.id, "user")}
+              active={findStatus(p.id, "user")?.installed ?? false}
               loading={isToggling}
               onClick={() => handleToggle(p.id, "user")}
             />
@@ -180,7 +184,7 @@ export function ResourceDetailPage() {
                       key={p.id}
                       platformId={p.id}
                       platformName={p.name}
-                      active={!!findInstallation(p.id, "project", project.id)}
+                      active={findStatus(p.id, "project", project.id)?.installed ?? false}
                       loading={isToggling}
                       onClick={() => handleToggle(p.id, "project", project.id, project.path)}
                     />

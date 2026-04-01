@@ -85,3 +85,18 @@ pub struct HealthReport {
     pub status: String,
     pub detail: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectRef {
+    pub id: String,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InstallStatus {
+    pub platform: String,
+    pub scope: String,
+    pub project_id: Option<String>,
+    pub symlink_path: String,
+    pub installed: bool,
+}

@@ -33,6 +33,7 @@ pub fn run() {
             commands::delete_resource,
             commands::install_resource,
             commands::uninstall_resource,
+            commands::check_resource_installed,
             commands::register_project,
             commands::import_from_local,
             commands::list_platforms,

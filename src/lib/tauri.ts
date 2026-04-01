@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport } from "./types";
+import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus } from "./types";
 
 export const api = {
   scanCategory: (category: string) => invoke<Resource[]>("scan_category", { category }),
@@ -12,6 +12,8 @@ export const api = {
     category: string; platformId: string; scope: string; projectPath?: string;
   }) => invoke<Installation>("install_resource", params),
   uninstallResource: (symlinkPath: string) => invoke<void>("uninstall_resource", { symlinkPath }),
+  checkResourceInstalled: (resourceName: string, resourceRelPath: string, category: string, projectPaths: ProjectRef[]) =>
+    invoke<InstallStatus[]>("check_resource_installed", { resourceName, resourceRelPath, category, projectPaths }),
   registerProject: (name: string, path: string) => invoke<Project>("register_project", { name, path }),
   importFromLocal: (sourcePath: string, category: string) => invoke<string>("import_from_local", { sourcePath, category }),
   listPlatforms: () => invoke<PlatformStatus[]>("list_platforms"),

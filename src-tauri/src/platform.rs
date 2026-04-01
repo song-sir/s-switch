@@ -45,18 +45,44 @@ pub fn default_config() -> AppConfig {
 pub fn load_config() -> Result<AppConfig, AppError> {
     let repo_path = expand_tilde("~/.s-switch");
     let config_path = repo_path.join("config.json");
+    let defaults = default_config();
 
-    if config_path.exists() {
+    let mut config = if config_path.exists() {
         let content = fs::read_to_string(&config_path)?;
-        let config: AppConfig = serde_json::from_str(&content)?;
-        Ok(config)
+        let mut loaded: AppConfig = serde_json::from_str(&content)?;
+        // Merge defaults: ensure all platforms and mappings exist
+        for (pid, default_platform) in &defaults.platforms {
+            match loaded.platforms.get_mut(pid) {
+                Some(existing) => {
+                    // Fix outdated paths
+                    existing.user_config_dir = default_platform.user_config_dir.clone();
+                    existing.project_config_dir = default_platform.project_config_dir.clone();
+                    // Remove obsolete "common" mapping
+                    existing.mappings.remove("common");
+                    // Add any missing mappings from defaults
+                    for (cat, mapping) in &default_platform.mappings {
+                        existing
+                            .mappings
+                            .entry(cat.clone())
+                            .or_insert_with(|| mapping.clone());
+                    }
+                }
+                None => {
+                    loaded.platforms.insert(pid.clone(), default_platform.clone());
+                }
+            }
+        }
+        loaded
     } else {
-        let config = default_config();
         fs::create_dir_all(&repo_path)?;
-        let json = serde_json::to_string_pretty(&config)?;
-        fs::write(&config_path, json)?;
-        Ok(config)
-    }
+        defaults
+    };
+
+    // Always save the merged config so the file stays up to date
+    fs::create_dir_all(&repo_path)?;
+    let json = serde_json::to_string_pretty(&config)?;
+    fs::write(&config_path, json)?;
+    Ok(config)
 }
 
 pub fn save_config(config: &AppConfig) -> Result<(), AppError> {
