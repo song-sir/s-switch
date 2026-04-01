@@ -16,7 +16,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 
 - Tauri 2.x (Rust) + React 18 + TypeScript + Vite
 - UI: TailwindCSS v4 + 原生组件（MVP 未使用 shadcn/ui）
-- 数据：文件系统扫描 + SQLite 持久化（项目、安装记录）
+- 数据：文件系统扫描 + SQLite 持久化（项目） + 文件系统实时检测（安装状态）
 - 状态：Zustand (全局 UI) + TanStack Query (数据获取)
 - 对话框：tauri-plugin-dialog（文件/目录选择）
 - SQLite：前端通过 `@tauri-apps/plugin-sql` 直接操作
@@ -26,7 +26,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 - **入口**: `src-tauri/src/lib.rs`（Tauri 2 使用 `lib.rs` + `main.rs`，不是单独 `main.rs`）
 - **后端**: 单层架构，所有模块在 `src-tauri/src/` 下平铺，超过 ~500 行时按模块拆分
 - **前端**: `src/` 下按 pages/components/hooks/stores/lib 组织
-- **数据流**: Rust 后端处理文件系统操作（扫描、软链接），前端通过 plugin-sql 直接读写 SQLite（项目、安装记录）
+- **数据流**: Rust 后端处理文件系统操作（扫描、软链接），前端通过 plugin-sql 直接读写 SQLite（项目）。**安装状态通过 Rust command `check_resource_installed` 实时检测文件系统上的软链接，不依赖 SQLite**。
 
 ### 后端文件 (`src-tauri/src/`)
 
@@ -34,7 +34,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 |------|------|
 | `lib.rs` | Tauri 入口，加载配置，注册插件和所有 commands |
 | `main.rs` | 调用 `lib.rs` 的 `run()` |
-| `commands.rs` | 所有 `#[tauri::command]` 函数（13 个），使用 `AppState` 管理共享配置 |
+| `commands.rs` | 所有 `#[tauri::command]` 函数（14 个），使用 `AppState` 管理共享配置 |
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测 |
 | `platform.rs` | 配置加载/保存，平台检测，路径解析，`expand_tilde()` |
@@ -55,10 +55,10 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件） |
 | `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
 | `components/resource/ImportDialog.tsx` | 导入对话框（分类选择 + 本地路径浏览） |
-| `components/resource/PlatformIcon.tsx` | 平台图标按钮（亮色渐变=已安装，暗色=未安装，点击切换） |
+| `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用实际 SVG 图标，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
-| `hooks/useInstallations.ts` | 安装/卸载 mutations + 安装状态查询（SQLite 持久化） |
+| `hooks/useInstallations.ts` | 安装/卸载 mutations + 安装状态查询（通过 Rust 后端 `check_resource_installed` 实时检测文件系统） |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
 | `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏） |
 | `lib/types.ts` | TypeScript 类型定义（与 Rust models 对应） |
@@ -100,12 +100,14 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 
 ## 安装/卸载交互
 
-在资源详情页通过平台图标切换安装状态（类似 cc-switch）：
-- **亮色渐变 + 发光** = 已安装，点击卸载
-- **暗色背景** = 未安装，点击安装
+在资源详情页通过平台图标切换安装状态（cc-switch 风格）：
+- **原色图标 + 平台色背景 + ring 边框** = 已安装，点击卸载
+- **opacity-30 + grayscale** = 未安装，hover 时 opacity-60，点击安装
 - 不支持当前资源类型的平台图标不显示
 - 布局：用户级别图标左对齐（无文字标签），项目级别逐行列出（项目名 + 图标）
-- 平台颜色：Claude Code 琥珀色，OpenCode 绿色
+- 平台颜色：Claude Code 橙色（orange-500），OpenCode 绿色（emerald-500）
+- **安装状态检测**：通过 Rust 后端 `check_resource_installed` 实时检测文件系统上的软链接，不依赖 SQLite。每次安装/卸载后通过 TanStack Query invalidation 重新检测。
+- 图标文件：`src/icons/extracted/claude.svg`（Claude Code）、`src/icons/extracted/opencode-logo-light.svg`（OpenCode）
 
 ## 路由
 
@@ -199,3 +201,30 @@ npx tsc --noEmit     # TypeScript 类型检查
 | `docs/superpowers/specs/2026-04-01-s-switch-v0.2-design.md` | v0.2 设计 spec（详情页、项目持久化、图标安装） |
 | `docs/superpowers/plans/2026-03-31-s-switch-mvp.md` | MVP 实现计划（13 个 Task） |
 | `docs/superpowers/plans/2026-04-01-s-switch-v0.2.md` | v0.2 实现计划（10 个 Task） |
+
+## 踩坑记录与修复原则
+
+### 教训：安装状态检测修了 3 轮才修好（2026-04-01）
+
+**问题时间线**：
+- 第 1 轮：用户报告 4 个问题（OpenCode 路径、图标不显示、高亮不明显、卸载失败）。我修改了 `load_config` 合并逻辑和 PlatformIcon 样式，但**没有实际运行 app 验证**，也**没有检查磁盘上的 config.json 实际内容**。
+- 第 2 轮：用户再次报告图标要用实际 SVG、卸载仍然失败。我替换了图标并加了 try/catch，但**仍然在猜测卸载失败的原因**（race condition? 参数不匹配?），没有去查 SQLite 数据库里到底有没有数据。
+- 第 3 轮：用户再次报告同样的问题。这次我**直接查了 SQLite 数据库**，发现 `installations` 表是空的——`dbInsertInstallation` 从未成功写入。根因找到后，改为文件系统实时检测，彻底解决。
+
+**三轮失败的根因分析**：
+
+| 错误 | 应该怎么做 |
+|------|-----------|
+| 只看代码逻辑没有验证运行时状态 | **先检查实际数据**：查磁盘文件、查数据库、看 console 日志 |
+| 假设 config.json 是旧的就是 bug | **先看磁盘上的实际文件**：`cat ~/.s-switch/config.json` |
+| 反复猜测卸载失败原因（race condition、query key 不匹配） | **查数据库证实/证伪**：`sqlite3 xxx.db "SELECT * FROM installations"` |
+| 给 SQLite 写入加 try/catch 和 onSettled 来"修复" | **找根因而非加防御代码**：如果数据从未写入成功，加再多 error handling 也没用 |
+| 没有质疑"SQLite 作为安装状态 source of truth"这个架构决策 | **质疑架构假设**：安装状态的 source of truth 应该是文件系统（软链接是否存在），不是 SQLite 记录 |
+
+### 修复原则（在此项目中必须遵守）
+
+1. **Bug 修复前先验证运行时状态**：查磁盘文件（`cat`/`ls -la`）、查数据库（`sqlite3`）、看 Tauri dev console 日志。不要只看代码推理。
+2. **不要猜测 bug 原因**：如果不确定问题在哪，加 `console.log`/`println!` 或直接查数据来定位，不要基于"可能是"来写修复代码。
+3. **Source of truth 选择**：文件系统操作（软链接）的状态应该通过文件系统检测，不要用数据库做中间层。数据库适合存业务数据（项目列表），不适合做"缓存文件系统状态"。
+4. **一次修不好就停下来查数据**：如果用户报告同一个问题第二次，说明之前的修复是无效的。此时必须停止猜测，直接查运行时数据。
+5. **参考现有实现**：项目里有 cc-switch 作为参考实现，应该第一时间看它怎么做（图标样式、toggle 逻辑），而不是自己从头写。
