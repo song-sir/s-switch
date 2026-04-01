@@ -3,9 +3,8 @@ import { useState } from "react";
 import { useResources } from "../hooks/useResources";
 import { Header } from "../components/layout/Header";
 import { ResourceList } from "../components/resource/ResourceList";
-import { InstallDialog } from "../components/install/InstallDialog";
 import { ImportDialog } from "../components/resource/ImportDialog";
-import type { Category, Resource } from "../lib/types";
+import type { Category } from "../lib/types";
 
 const categoryTitles: Record<string, string> = {
   all: "All Resources", skill: "Skills", agent: "Agents", rule: "Rules", command: "Commands",
@@ -16,22 +15,12 @@ export function ResourcesPage() {
   const cat = category as Category | "all";
   const { data: resources = [], isLoading, refresh } = useResources(cat);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [installTarget, setInstallTarget] = useState<Resource | null>(null);
   const [showImport, setShowImport] = useState(false);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await refresh();
     setIsRefreshing(false);
-  };
-
-  const handleInstall = (resource: Resource) => {
-    setInstallTarget(resource);
-  };
-
-  const handleInstallSuccess = async () => {
-    setInstallTarget(null);
-    await refresh();
   };
 
   const handleImportSuccess = async () => {
@@ -52,14 +41,7 @@ export function ResourcesPage() {
           </button>
         }
       />
-      <ResourceList resources={resources} isLoading={isLoading} onInstall={handleInstall} />
-      {installTarget && (
-        <InstallDialog
-          resource={installTarget}
-          onClose={() => setInstallTarget(null)}
-          onSuccess={handleInstallSuccess}
-        />
-      )}
+      <ResourceList resources={resources} isLoading={isLoading} />
       {showImport && (
         <ImportDialog
           onClose={() => setShowImport(false)}
