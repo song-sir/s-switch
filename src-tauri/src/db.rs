@@ -50,5 +50,14 @@ pub fn get_migrations() -> Vec<Migration> {
             "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 2,
+            description: "add_resource_name_category_to_installations",
+            sql: r#"
+                ALTER TABLE installations ADD COLUMN resource_name TEXT NOT NULL DEFAULT '';
+                ALTER TABLE installations ADD COLUMN category TEXT NOT NULL DEFAULT '';
+            "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }
