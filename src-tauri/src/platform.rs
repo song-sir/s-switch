@@ -29,10 +29,12 @@ pub fn default_config() -> AppConfig {
             },
             "opencode": {
                 "name": "OpenCode",
-                "user_config_dir": "~/.opencode",
+                "user_config_dir": "~/.config/opencode",
                 "project_config_dir": ".opencode",
                 "mappings": {
-                    "agent": { "dir": "agents", "link_type": "file" }
+                    "skill":  { "dir": "skills",   "link_type": "directory" },
+                    "agent":  { "dir": "agents",   "link_type": "file" },
+                    "command": { "dir": "commands", "link_type": "file" }
                 }
             }
         }
