@@ -1,0 +1,112 @@
+<h2>资源详情页 — 简洁表格式</h2>
+<p class="subtitle">无多余文字，图标自解释</p>
+
+<div class="mockup">
+  <div class="mockup-header">资源详情页</div>
+  <div class="mockup-body" style="background:#1a1a2e; padding:20px; color:#e0e0e0; font-family: -apple-system, sans-serif;">
+
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:20px;">
+      <span style="color:#888; cursor:pointer; font-size:14px;">← 返回</span>
+      <span style="color:#a78bfa; font-weight:bold; font-size:18px;">my-skill</span>
+      <span style="background:#7c3aed33; color:#a78bfa; padding:2px 8px; border-radius:4px; font-size:12px;">skill</span>
+    </div>
+
+    <!-- Frontmatter -->
+    <div style="background:#252540; padding:14px; border-radius:8px; margin-bottom:24px;">
+      <div style="color:#888; font-size:11px; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Frontmatter</div>
+      <div style="font-size:13px; line-height:1.8; font-family:monospace;">
+        <span style="color:#f59e0b;">name:</span> my-skill<br>
+        <span style="color:#f59e0b;">description:</span> A useful skill for code review<br>
+        <span style="color:#f59e0b;">version:</span> 1.0.0<br>
+        <span style="color:#f59e0b;">author:</span> user
+      </div>
+    </div>
+
+    <!-- Install Table -->
+    <div style="background:#252540; border-radius:8px; overflow:hidden;">
+
+      <!-- User level row (no label, just icons) -->
+      <div style="display:flex; align-items:center; padding:12px 14px; border-bottom:1px solid #2a2a45;">
+        <div style="flex:1;"></div>
+        <div style="display:flex; gap:12px;">
+          <!-- Claude Code icon - active -->
+          <div style="width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(135deg,#d97706,#f59e0b);box-shadow:0 0 12px #d9770644;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <!-- OpenCode icon - inactive -->
+          <div style="width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#2a2a45;border:1px solid #3a3a55;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="#555" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project section label -->
+      <div style="padding:8px 14px; color:#666; font-size:11px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid #2a2a45; background:#1e1e38;">
+        项目级别
+      </div>
+
+      <!-- Project a -->
+      <div style="display:flex; align-items:center; padding:10px 14px; border-bottom:1px solid #2a2a45;">
+        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+          <span style="color:#e0e0e0; font-size:13px;">a-project</span>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <!-- Claude Code - inactive -->
+          <div style="width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#2a2a45;border:1px solid #3a3a55;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <!-- OpenCode - active -->
+          <div style="width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(135deg,#059669,#10b981);box-shadow:0 0 12px #10b98144;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="white" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project b -->
+      <div style="display:flex; align-items:center; padding:10px 14px;">
+        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+          <span style="color:#e0e0e0; font-size:13px;">b-project</span>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <!-- Claude Code - active -->
+          <div style="width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(135deg,#d97706,#f59e0b);box-shadow:0 0 12px #d9770644;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <!-- OpenCode - inactive -->
+          <div style="width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#2a2a45;border:1px solid #3a3a55;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="#555" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Legend -->
+    <div style="display:flex; gap:16px; margin-top:12px; font-size:11px; color:#666;">
+      <div style="display:flex; align-items:center; gap:4px;">
+        <div style="width:12px;height:12px;background:linear-gradient(135deg,#d97706,#f59e0b);border-radius:3px;"></div> 已安装
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <div style="width:12px;height:12px;background:#2a2a45;border:1px solid #3a3a55;border-radius:3px;"></div> 未安装
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px;">第一行无标签，图标本身就代表用户级别。项目级别下方逐行列出，hover 图标可显示平台名称 tooltip。</p>

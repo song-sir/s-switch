@@ -1,0 +1,98 @@
+<h2>资源详情页 — 表格式安装管理</h2>
+<p class="subtitle">每行一个作用域，右侧直接放平台图标</p>
+
+<div class="mockup">
+  <div class="mockup-header">资源详情页</div>
+  <div class="mockup-body" style="background:#1a1a2e; padding:20px; color:#e0e0e0; font-family: -apple-system, sans-serif;">
+
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:20px;">
+      <span style="color:#888; cursor:pointer; font-size:14px;">← 返回</span>
+      <span style="color:#a78bfa; font-weight:bold; font-size:18px;">my-skill</span>
+      <span style="background:#7c3aed33; color:#a78bfa; padding:2px 8px; border-radius:4px; font-size:12px;">skill</span>
+    </div>
+
+    <!-- Frontmatter -->
+    <div style="background:#252540; padding:14px; border-radius:8px; margin-bottom:24px;">
+      <div style="color:#888; font-size:11px; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Frontmatter</div>
+      <div style="font-size:13px; line-height:1.8; font-family:monospace;">
+        <span style="color:#f59e0b;">name:</span> my-skill<br>
+        <span style="color:#f59e0b;">description:</span> A useful skill for code review<br>
+        <span style="color:#f59e0b;">version:</span> 1.0.0<br>
+        <span style="color:#f59e0b;">author:</span> user
+      </div>
+    </div>
+
+    <!-- Install Table -->
+    <div style="background:#252540; border-radius:8px; overflow:hidden;">
+      <div style="color:#888; font-size:11px; padding:10px 14px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid #333;">安装管理</div>
+
+      <!-- Header row -->
+      <div style="display:flex; align-items:center; padding:8px 14px; border-bottom:1px solid #2a2a45; color:#666; font-size:11px;">
+        <div style="flex:1;"></div>
+        <div style="width:60px; text-align:center;">Claude Code</div>
+        <div style="width:60px; text-align:center;">OpenCode</div>
+      </div>
+
+      <!-- User level row -->
+      <div style="display:flex; align-items:center; padding:10px 14px; border-bottom:1px solid #2a2a45;">
+        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+          <span style="font-size:13px;">🌐</span>
+          <span style="color:#e0e0e0; font-size:13px;">用户级别</span>
+        </div>
+        <div style="width:60px; text-align:center;">
+          <div style="width:36px;height:36px;background:#7c3aed;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:bold;cursor:pointer;">CC</div>
+        </div>
+        <div style="width:60px; text-align:center;">
+          <div style="width:36px;height:36px;background:#333;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#555;font-size:12px;font-weight:bold;cursor:pointer;">OC</div>
+        </div>
+      </div>
+
+      <!-- Project section label -->
+      <div style="padding:8px 14px; color:#888; font-size:11px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid #2a2a45; background:#1e1e38;">
+        项目级别
+      </div>
+
+      <!-- Project a -->
+      <div style="display:flex; align-items:center; padding:10px 14px; border-bottom:1px solid #2a2a45;">
+        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+          <span style="font-size:13px;">📁</span>
+          <span style="color:#e0e0e0; font-size:13px;">a-project</span>
+        </div>
+        <div style="width:60px; text-align:center;">
+          <div style="width:36px;height:36px;background:#333;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#555;font-size:12px;font-weight:bold;cursor:pointer;">CC</div>
+        </div>
+        <div style="width:60px; text-align:center;">
+          <div style="width:36px;height:36px;background:#10b981;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:bold;cursor:pointer;">OC</div>
+        </div>
+      </div>
+
+      <!-- Project b -->
+      <div style="display:flex; align-items:center; padding:10px 14px;">
+        <div style="flex:1; display:flex; align-items:center; gap:6px;">
+          <span style="font-size:13px;">📁</span>
+          <span style="color:#e0e0e0; font-size:13px;">b-project</span>
+        </div>
+        <div style="width:60px; text-align:center;">
+          <div style="width:36px;height:36px;background:#7c3aed;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:bold;cursor:pointer;">CC</div>
+        </div>
+        <div style="width:60px; text-align:center;">
+          <div style="width:36px;height:36px;background:#333;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#555;font-size:12px;font-weight:bold;cursor:pointer;">OC</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Legend -->
+    <div style="display:flex; gap:16px; margin-top:12px; font-size:11px; color:#666;">
+      <div style="display:flex; align-items:center; gap:4px;">
+        <div style="width:12px;height:12px;background:#7c3aed;border-radius:3px;"></div> 已安装（点击卸载）
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <div style="width:12px;height:12px;background:#333;border-radius:3px;"></div> 未安装（点击安装）
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px;">亮色图标 = 已安装，暗色图标 = 未安装，点击切换。不支持的资源类型对应的平台图标不显示。</p>

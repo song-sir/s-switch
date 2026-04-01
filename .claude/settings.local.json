@@ -28,7 +28,10 @@
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:1420)",
       "Skill(agent-browser)",
       "Bash(/Users/user/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.6/scripts/start-server.sh --project-dir /Users/user/Downloads/workspace/usong/s-switch)",
-      "Bash(/Users/user/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7/skills/brainstorming/scripts/start-server.sh --project-dir /Users/user/Downloads/workspace/usong/s-switch)"
+      "Bash(/Users/user/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7/skills/brainstorming/scripts/start-server.sh --project-dir /Users/user/Downloads/workspace/usong/s-switch)",
+      "Bash(find /Users/user/Downloads/workspace/usong/s-switch -name config.json -o -name *config* -type f)",
+      "Bash(grep -r .opencode /Users/user/Downloads/workspace/usong/s-switch --include=*.rs --include=*.md --include=*.json)",
+      "Bash(find /Users/user/Downloads/workspace/usong/s-switch/src -name *.svg -o -name *.png)"
     ]
   }
 }
