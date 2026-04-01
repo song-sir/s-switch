@@ -37,3 +37,28 @@
 1. rules 如果是目录没有 description 内容，目录下面的规则文件显示文件名和 description 内容，还有显示目录下的规则文件的方式可以优化一下
 
 1. 不显示 skills/{name} 、 agents/{name} 、 agents/{name} 、 rules/{name} 这些内容
+
+- 将 CLAUDE.md 文件内容与将当前已经完成的任务和功能总结一下，保存到 CLAUDE.md 文件中，重要：方便下次开启新的会话能够快速掌握当前项目情况和开发进度
+
+1. opencode 用户目录在 ~/.config/opencode 不是 ~/.opencode
+2. 新增加的 project 应用重启后就没了
+3. skills 、 agents 、 command 、 rules 增加详情，点击详情：显示 YAML frontmatter 内容，下面可以选择将该 skills 、 agents 、 command 、 rules 安装到哪个 智能体 agent 或者 哪个 项目
+4. 安装或卸载 skills 、 agents 、 command 、 rules 可以参考 cc-switch：https://github.com/farion1231/cc-switch 的方式，点击对应 智能体 agent 图标，图标亮了就说明已经安装，再点击图标变暗就表示卸载
+5. 有时会使用 claude code 打开项目，有时会使用 opencode 打开项目所以，项目下会有 .claude 和 .opencode 目录，在给项目级别配置 skills 、 agents 、 command 、 rules 是还需要选择使用哪个智能体 agent
+
+1. 这样：
+用户级别
+资源名称              claude code图标  opencode图标
+项目级别
+a-project            claude code图标  opencode图标
+b-project            claude code图标  opencode图标
+
+claude code 和 opencode 不要显示，还有图标可以使用 cc-switch 那种图标，当前这个图标不好看
+不显示用户级别，可以这样显示
+claude code图标  opencode图标       # 这就表示用户级别了
+项目级别
+a-project            claude code图标  opencode图标
+b-project            claude code图标  opencode图标
+
+
+
