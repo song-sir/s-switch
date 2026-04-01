@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAppStore } from "../../stores/appStore";
 import type { Resource } from "../../lib/types";
 
 interface ResourceCardProps {
@@ -24,8 +24,9 @@ const descriptionStyle: React.CSSProperties = {
 };
 
 export function ResourceCard({ resource }: ResourceCardProps) {
-  const [expanded, setExpanded] = useState(false);
   const navigate = useNavigate();
+  const expanded = useAppStore((s) => s.expandedResources.has(resource.name));
+  const toggleExpanded = useAppStore((s) => s.toggleExpanded);
   const hasChildren = resource.children && resource.children.length > 0;
 
   const handleClick = () => {
@@ -43,7 +44,7 @@ export function ResourceCard({ resource }: ResourceCardProps) {
           <div className="flex items-center gap-2 mb-0.5">
             {hasChildren && (
               <button
-                onClick={(e) => { e.stopPropagation(); setExpanded(!expanded); }}
+                onClick={(e) => { e.stopPropagation(); toggleExpanded(resource.name); }}
                 className="text-gray-400 hover:text-gray-600 text-xs w-4 shrink-0"
               >
                 {expanded ? "▼" : "▶"}
