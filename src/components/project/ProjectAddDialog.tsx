@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { api } from "../../lib/tauri";
-import { useAddProject } from "../../hooks/useProjects";
+import { useRegisterProject } from "../../hooks/useProjects";
 
 interface ProjectAddDialogProps {
   onClose: () => void;
@@ -12,8 +11,7 @@ export function ProjectAddDialog({ onClose, onSuccess }: ProjectAddDialogProps) 
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const addProject = useAddProject();
+  const registerProject = useRegisterProject();
 
   const handleBrowse = async () => {
     const selected = await open({ directory: true, multiple: false });
@@ -28,17 +26,13 @@ export function ProjectAddDialog({ onClose, onSuccess }: ProjectAddDialogProps) 
 
   const handleAdd = async () => {
     if (!name || !path) return;
-    setLoading(true);
     setError(null);
     try {
-      const project = await api.registerProject(name, path);
-      await addProject.mutateAsync(project);
+      await registerProject.mutateAsync({ name, path });
       onSuccess();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Failed to add project";
       setError(msg);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -63,9 +57,9 @@ export function ProjectAddDialog({ onClose, onSuccess }: ProjectAddDialogProps) 
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Cancel</button>
-          <button onClick={handleAdd} disabled={loading || !name || !path}
+          <button onClick={handleAdd} disabled={registerProject.isPending || !name || !path}
             className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
-            {loading ? "Adding..." : "Add Project"}
+            {registerProject.isPending ? "Adding..." : "Add Project"}
           </button>
         </div>
       </div>
