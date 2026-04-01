@@ -47,7 +47,9 @@ export function ResourceDetailPage() {
     queryFn: () => api.scanCategory(category!),
     enabled: !!category,
   });
-  const resource = resources.find((r) => r.name === name);
+  // Search top-level resources and their children (for directory rule sub-files)
+  const resource = resources.find((r) => r.name === name)
+    ?? resources.flatMap((r) => r.children ?? []).find((c) => c.name === name);
 
   const { data: content } = useQuery({
     queryKey: ["preview", resource?.rel_path],
