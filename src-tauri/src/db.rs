@@ -59,5 +59,11 @@ pub fn get_migrations() -> Vec<Migration> {
             "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "add_description_to_projects",
+            sql: "ALTER TABLE projects ADD COLUMN description TEXT;",
+            kind: MigrationKind::Up,
+        },
     ]
 }
