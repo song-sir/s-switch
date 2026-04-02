@@ -52,10 +52,10 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `pages/ProjectPage.tsx` | 项目详情页（占位） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
 | `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 项目列表 + 设置） |
-| `components/layout/Header.tsx` | 页面头部（标题 + 刷新按钮 + 操作按钮插槽） |
+| `components/layout/Header.tsx` | 页面头部（标题 + 带旋转动画的 SVG 刷新按钮 + 操作按钮插槽） |
 | `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand） |
 | `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
-| `components/resource/ImportDialog.tsx` | 导入对话框（分类选择 + 本地路径浏览） |
+| `components/resource/ImportDialog.tsx` | 导入对话框（支持 `defaultCategory` 锁定分类、按资源类型区分文件/目录浏览、支持多选、批量导入、部分失败提示） |
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
@@ -126,6 +126,12 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 
 ## UX 细节
 
+- **导入行为**：
+  - Skills → 仅浏览目录；Agents/Commands → 仅浏览文件；Rules → 同时提供"Browse Files"和"Browse Directories"两个按钮
+  - ALL 页面 Import 显示分类选择器；特定分类页面 Import 自动锁定当前分类（通过 `defaultCategory` prop）
+  - 支持一次选择多个文件/目录（`open({ multiple: true })`），选中后以列表展示，可逐个移除
+  - 批量导入逐个调用 `import_from_local`，部分失败时显示错误详情，成功部分仍触发刷新
+- **刷新动画**：`Header` 中使用内联 SVG 刷新图标，刷新时添加 Tailwind `animate-spin` 旋转动画，让用户明确感知刷新进行中
 - **滚动位置恢复**：`App.tsx` 中的 `ScrollRestorer` 组件通过 scroll 事件实时记录位置，路由变化时用 MutationObserver + rAF + 300ms timeout 等待异步内容渲染后恢复
 - **展开状态持久化**：目录型 rule 的展开/折叠状态存在 Zustand store（`expandedResources: Set<string>`），导航离开再返回后不丢失
 - **配置自动合并**：`load_config()` 加载 `config.json` 后与 `default_config()` 合并，自动修正过期路径（如 `~/.opencode` → `~/.config/opencode`）、删除废弃 mapping（`common`）、补充新增 mapping（`command`、`skill`）
@@ -189,12 +195,23 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 展开状态持久化 | `ResourceCard` 展开状态从 `useState` 改为 Zustand store |
 | 滚动位置恢复 | `ScrollRestorer` 组件通过 scroll 事件 + MutationObserver 保存/恢复各页面滚动位置 |
 
+### v0.2.2 导入增强 & 刷新动画 — 已完成 (2026-04-02)
+
+| 功能 | 说明 |
+|------|------|
+| 导入分类感知 | ALL 页面显示分类选择器；特定分类页面自动锁定当前分类（`defaultCategory` prop） |
+| 导入类型区分 | Skills 仅浏览目录、Agents/Commands 仅浏览文件、Rules 提供文件+目录两个浏览按钮 |
+| 批量导入 | `open({ multiple: true })` 支持一次选多个，选中列表可逐个移除，逐个调用后端导入 |
+| 部分失败处理 | 批量导入部分失败时显示失败详情，成功部分仍触发刷新 |
+| 刷新动画 | Header 刷新按钮改用 SVG 图标 + Tailwind `animate-spin`，刷新时旋转提供视觉反馈 |
+
 ### 待实现功能（路线图）
 
 **v0.2.x — 体验完善**
 - OpenCode 支持 rules
 - 项目置顶
-- 批量操作、拖拽导入
+- ~~批量操作~~ ✅ 已在 v0.2.2 实现批量导入
+- 拖拽导入
 - 暗色模式
 
 **v0.3 — 多平台 & MCP**
