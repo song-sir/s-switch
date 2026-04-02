@@ -209,7 +209,7 @@ pub fn check_resource_installed(
 }
 
 #[tauri::command]
-pub fn register_project(name: String, path: String) -> Result<Project, String> {
+pub fn register_project(name: String, path: String, description: Option<String>) -> Result<Project, String> {
     let full_path = platform::expand_tilde(&path);
     if !full_path.exists() {
         return Err(format!("Project path does not exist: {}", path));
@@ -218,6 +218,7 @@ pub fn register_project(name: String, path: String) -> Result<Project, String> {
         id: Uuid::new_v4().to_string(),
         name,
         path: full_path.to_string_lossy().to_string(),
+        description,
         pinned: false,
         created_at: Some(chrono::Utc::now().to_rfc3339()),
     })

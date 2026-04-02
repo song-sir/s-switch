@@ -15,6 +15,7 @@ export interface ProjectRow {
   id: string;
   name: string;
   path: string;
+  description: string | null;
   pinned: number; // SQLite boolean
   created_at: string;
 }
@@ -24,9 +25,17 @@ export async function dbListProjects(): Promise<ProjectRow[]> {
   return db.select<ProjectRow[]>("SELECT * FROM projects ORDER BY created_at DESC");
 }
 
-export async function dbInsertProject(id: string, name: string, path: string): Promise<void> {
+export async function dbInsertProject(id: string, name: string, path: string, description?: string): Promise<void> {
   const db = await getDb();
-  await db.execute("INSERT INTO projects (id, name, path) VALUES ($1, $2, $3)", [id, name, path]);
+  await db.execute(
+    "INSERT INTO projects (id, name, path, description) VALUES ($1, $2, $3, $4)",
+    [id, name, path, description ?? null],
+  );
+}
+
+export async function dbUpdateProjectDescription(id: string, description: string): Promise<void> {
+  const db = await getDb();
+  await db.execute("UPDATE projects SET description = $1 WHERE id = $2", [description, id]);
 }
 
 export async function dbDeleteProject(id: string): Promise<void> {

@@ -14,7 +14,8 @@ export const api = {
   uninstallResource: (symlinkPath: string) => invoke<void>("uninstall_resource", { symlinkPath }),
   checkResourceInstalled: (resourceName: string, resourceRelPath: string, category: string, projectPaths: ProjectRef[]) =>
     invoke<InstallStatus[]>("check_resource_installed", { resourceName, resourceRelPath, category, projectPaths }),
-  registerProject: (name: string, path: string) => invoke<Project>("register_project", { name, path }),
+  registerProject: (name: string, path: string, description?: string) =>
+    invoke<Project>("register_project", { name, path, description: description ?? null }),
   importFromLocal: (sourcePath: string, category: string) => invoke<string>("import_from_local", { sourcePath, category }),
   listPlatforms: () => invoke<PlatformStatus[]>("list_platforms"),
   verifyLinks: (installations: Installation[]) => invoke<HealthReport[]>("verify_links", { installations }),

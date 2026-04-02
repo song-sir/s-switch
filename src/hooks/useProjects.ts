@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { dbListProjects, dbInsertProject, dbDeleteProject } from "../lib/db";
+import { dbListProjects, dbInsertProject, dbDeleteProject, dbUpdateProjectDescription } from "../lib/db";
 import { api } from "../lib/tauri";
 import type { Project } from "../lib/types";
 
@@ -12,6 +12,7 @@ export function useProjects() {
         id: r.id,
         name: r.name,
         path: r.path,
+        description: r.description ?? undefined,
         pinned: r.pinned === 1,
         created_at: r.created_at,
       }));
@@ -22,12 +23,22 @@ export function useProjects() {
 export function useRegisterProject() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ name, path }: { name: string; path: string }) => {
-      // Backend validates path exists and returns Project with generated id
-      const project = await api.registerProject(name, path);
-      // Persist to SQLite
-      await dbInsertProject(project.id, project.name, project.path);
+    mutationFn: async ({ name, path, description }: { name: string; path: string; description?: string }) => {
+      const project = await api.registerProject(name, path, description);
+      await dbInsertProject(project.id, project.name, project.path, description);
       return project;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    },
+  });
+}
+
+export function useUpdateProjectDescription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, description }: { id: string; description: string }) => {
+      await dbUpdateProjectDescription(id, description);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["projects"] });

@@ -49,7 +49,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `App.tsx` | 路由定义 + `ScrollRestorer` 组件（保存/恢复各页面滚动位置） |
 | `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新，导入入口） |
 | `pages/ResourceDetailPage.tsx` | 资源详情页（frontmatter 展示 + 图标式安装/卸载管理，支持顶层资源和 children 子文件） |
-| `pages/ProjectPage.tsx` | 项目详情页（占位） |
+| `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + 安装/卸载） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
 | `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 项目列表 + 设置） |
 | `components/layout/Header.tsx` | 页面头部（标题 + 带旋转动画的 SVG 刷新按钮 + 操作按钮插槽） |
@@ -58,6 +58,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `components/resource/ImportDialog.tsx` | 导入对话框（支持 `defaultCategory` 锁定分类、按资源类型区分文件/目录浏览、支持多选、批量导入、部分失败提示） |
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
+| `components/project/ProjectResourceCard.tsx` | 项目资源卡片（ResourceCard 风格 + PlatformIcon 安装控制） |
 | `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
@@ -204,6 +205,18 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 批量导入 | `open({ multiple: true })` 支持一次选多个，选中列表可逐个移除，逐个调用后端导入 |
 | 部分失败处理 | 批量导入部分失败时显示失败详情，成功部分仍触发刷新 |
 | 刷新动画 | Header 刷新按钮改用 SVG 图标 + Tailwind `animate-spin`，刷新时旋转提供视觉反馈 |
+
+=======
+### v0.3.0 项目管理 — 已完成 (2026-04-02)
+
+| 功能 | 说明 |
+|------|------|
+| Project Description | 项目增加 description 字段（SQLite migration v3），添加时可选填，项目页面支持编辑 |
+| ProjectPage 重写 | 项目信息卡（Name/Path/Description/Registered）+ 四分类手风琴 |
+| ProjectResourceCard | 新组件，ResourceCard 风格 + 右侧 PlatformIcon 安装/卸载按钮 |
+| Project scope 安装 | 安装/卸载固定 project scope，操作 `<project>/.claude/skills/` 等目录 |
+| 已安装排序 | 已安装资源排最前，组内按名称字母序 |
+| 懒加载 install status | 折叠分类不查询 install status，展开时按需加载 |
 
 ### 待实现功能（路线图）
 

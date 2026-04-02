@@ -109,4 +109,6 @@ refresh 增加动画效果，点击 refresh 应该有刷新的动画效果，这
 3. 下面是管理项目的 skills 、common 、agents、rules，例如展开 skills 列出所有可用的 skills 已安装的在最前面
 4. 可以安装和卸载资源
 
+- 可以在浏览器中展示 mockup 和布局
+
 

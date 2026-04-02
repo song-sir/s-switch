@@ -10,6 +10,7 @@ interface ProjectAddDialogProps {
 export function ProjectAddDialog({ onClose, onSuccess }: ProjectAddDialogProps) {
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
+  const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const registerProject = useRegisterProject();
 
@@ -28,7 +29,11 @@ export function ProjectAddDialog({ onClose, onSuccess }: ProjectAddDialogProps) 
     if (!name || !path) return;
     setError(null);
     try {
-      await registerProject.mutateAsync({ name, path });
+      await registerProject.mutateAsync({
+        name,
+        path,
+        description: description.trim() || undefined,
+      });
       onSuccess();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Failed to add project";
@@ -52,6 +57,12 @@ export function ProjectAddDialog({ onClose, onSuccess }: ProjectAddDialogProps) 
             className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm" />
           <button onClick={handleBrowse} className="px-3 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50">Browse</button>
         </div>
+
+        <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+          placeholder="Optional project description"
+          rows={2}
+          className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm mb-4 resize-none" />
 
         {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">{error}</div>}
 

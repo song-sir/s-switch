@@ -44,6 +44,7 @@ export function useInstallResource() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["install-status"] });
+      queryClient.invalidateQueries({ queryKey: ["install-status-batch"] });
     },
   });
 }
@@ -56,6 +57,7 @@ export function useUninstallResource() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["install-status"] });
+      queryClient.invalidateQueries({ queryKey: ["install-status-batch"] });
     },
   });
 }

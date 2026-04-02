@@ -25,6 +25,7 @@ export interface Project {
   id: string;
   name: string;
   path: string;
+  description?: string;
   pinned: boolean;
   created_at: string | null;
 }
