@@ -39,6 +39,7 @@
 1. 不显示 skills/{name} 、 agents/{name} 、 agents/{name} 、 rules/{name} 这些内容
 
 - 将 CLAUDE.md 文件内容与将当前已经完成的任务和功能总结一下，保存到 CLAUDE.md 文件中，重要：方便下次开启新的会话能够快速掌握当前项目情况和开发进度
+- 总结失败的经验记录到 CLAUDE.md ，防止下次在犯同样的错误
 
 1. opencode 用户目录在 ~/.config/opencode 不是 ~/.opencode
 2. 新增加的 project 应用重启后就没了
@@ -80,6 +81,32 @@ icons 在 ./src/icons/extrancted/ 目录下
 
 安装：创建软连接，卸载：删除软连接
 1. rules 支持目录或文件，所以在安装 rules 时可以安装目录也可以安装单个文件，安装目录时检查目录下的规则文件是否已经安装了，如果安装了应该先卸载再安装目录
-2. 修复图标灰色半透明（未安装）点击图标可以在对应目录下看到软连接成功但是未显示原色图标 + 平台色背景（安装）和再次点击没有卸载（删除软连接）问题
+2. rules 修复图标灰色半透明（未安装）点击图标可以在对应目录下看到软连接成功但是未显示原色图标 + 平台色背景（安装）和再次点击没有卸载（删除软连接）问题
+
+1. 在 rules 中展开目录点击规则文件返回 “Resource not found.” 单个规则文件也支持安装和卸载
+
+1. 有一个不好的体验，在 rules 中展开目录点击规则文件然后在返回的时候目录折叠了，返回的时候应该还是原来的样子，目前 agents 也有这个问题，就是点击进入详情后再返回回到行首了
+
+1. 问题：从详情返回列表页，应该回到原来的位置，现在还是回到顶部了，skills 、 agents 、 command 、 rules 都是这样的
+
+- 代码编写完成后一定要测试，看看实际运行效果是否符合需求
+- 清理冗余的代码
+
+import 修改需求（一定要先检查当前的逻辑，确定已经掌握）
+1. skills 导入目录、agents 和 commands 导入文件、rules 导入目录或文件
+2. 在 ALL 页面点击 Import 可以选择导入那种资源，但是切换到某个资源页面后可以点击 Import 只导入当前资源
+3. 支持可以一次导入多个目录或文件
+refresh 增加动画效果，点击 refresh 应该有刷新的动画效果，这个用户就知道是在刷新或者加载，不然用户可能以为卡住了
+
+
+智能体 agent 管理（Claude Code 和 OpenCode）
+1. 管理智能体 agent 的 skills 、common 、agents、rules，例如展开 skills 列出所有可用的 skills 已安装的在最前面
+2. 可以安装和卸载资源
+
+项目管理
+1. add 项目增加一个 Project Description（项目描述），这个是由用户输入的，可以为空
+2. 在 NAME 、PATH 、REGISTERED 下面显示 DESCRIPTION
+3. 下面是管理项目的 skills 、common 、agents、rules，例如展开 skills 列出所有可用的 skills 已安装的在最前面
+4. 可以安装和卸载资源
 
 

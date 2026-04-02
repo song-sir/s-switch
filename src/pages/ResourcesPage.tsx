@@ -46,6 +46,7 @@ export function ResourcesPage() {
         <ImportDialog
           onClose={() => setShowImport(false)}
           onSuccess={handleImportSuccess}
+          defaultCategory={cat !== "all" ? (cat as Category) : undefined}
         />
       )}
     </div>
