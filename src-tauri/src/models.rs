@@ -31,6 +31,7 @@ pub struct Project {
     pub id: String,
     pub name: String,
     pub path: String,
+    pub description: Option<String>,
     pub pinned: bool,
     pub created_at: Option<String>,
 }
