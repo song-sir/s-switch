@@ -14,6 +14,9 @@ interface AppState {
   // Track which categories are expanded on project page
   projectExpandedCategories: Set<string>;
   toggleProjectCategory: (category: string) => void;
+  // Track which categories are expanded on platform pages (key: "platformId:category")
+  platformExpandedCategories: Set<string>;
+  togglePlatformCategory: (key: string) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -38,5 +41,13 @@ export const useAppStore = create<AppState>((set) => ({
       if (next.has(category)) next.delete(category);
       else next.add(category);
       return { projectExpandedCategories: next };
+    }),
+  platformExpandedCategories: new Set(),
+  togglePlatformCategory: (key) =>
+    set((state) => {
+      const next = new Set(state.platformExpandedCategories);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return { platformExpandedCategories: next };
     }),
 }));
