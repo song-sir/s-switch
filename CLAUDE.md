@@ -49,9 +49,10 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `App.tsx` | 路由定义 + `ScrollRestorer` 组件（保存/恢复各页面滚动位置） |
 | `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新，导入入口） |
 | `pages/ResourceDetailPage.tsx` | 资源详情页（frontmatter 展示 + 图标式安装/卸载管理，支持顶层资源和 children 子文件） |
-| `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + 安装/卸载） |
+| `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + project scope 安装/卸载） |
+| `pages/PlatformPage.tsx` | 平台管理页（信息卡 + 资源手风琴 + user scope 安装/卸载，仅显示平台支持的分类） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
-| `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 项目列表 + 设置） |
+| `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 智能体/平台列表 + 项目列表 + 设置） |
 | `components/layout/Header.tsx` | 页面头部（标题 + 带旋转动画的 SVG 刷新按钮 + 操作按钮插槽） |
 | `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand） |
 | `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
@@ -62,7 +63,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
-| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`） |
+| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`） |
 | `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category 等） |
 | `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`） |
 | `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目的 typed query wrappers） |
@@ -157,7 +158,8 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 | `/` | 重定向到 `/resources/all` |
 | `/resources/:category` | 资源列表页 |
 | `/resources/detail/:category/:name` | 资源详情页（支持顶层资源和目录 rule 子文件） |
-| `/projects/:id` | 项目详情页（占位） |
+| `/platforms/:platformId` | 平台管理页（如 `/platforms/claude_code`） |
+| `/projects/:id` | 项目详情页 |
 | `/settings` | 设置页 |
 
 ## 开发命令
@@ -206,7 +208,6 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 部分失败处理 | 批量导入部分失败时显示失败详情，成功部分仍触发刷新 |
 | 刷新动画 | Header 刷新按钮改用 SVG 图标 + Tailwind `animate-spin`，刷新时旋转提供视觉反馈 |
 
-=======
 ### v0.3.0 项目管理 — 已完成 (2026-04-02)
 
 | 功能 | 说明 |
@@ -218,17 +219,30 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 已安装排序 | 已安装资源排最前，组内按名称字母序 |
 | 懒加载 install status | 折叠分类不查询 install status，展开时按需加载 |
 
+### v0.4.0 平台管理（智能体管理）— 已完成 (2026-04-03)
+
+| 功能 | 说明 |
+|------|------|
+| 侧边栏"Agents"分区 | Resources 和 Projects 之间新增智能体/平台导航区，从 config 动态读取平台列表 |
+| PlatformPage | 平台信息卡（名称/图标/配置目录/支持资源类型）+ 资源手风琴 |
+| User scope 安装/卸载 | 固定 `scope: "user"`，安装到 `~/.claude/skills/` 等用户级目录 |
+| 平台分类过滤 | 仅展示平台支持的资源类型（如 OpenCode 无 Rules） |
+| 已安装排序 + 懒加载 | 同 ProjectPage：已安装排前，折叠时不查询安装状态 |
+| 单平台安装按钮 | 每个资源只显示当前平台的安装图标（非多平台图标） |
+| Zustand 展开状态 | `platformExpandedCategories` 按 `platformId:category` 格式存储，各平台独立 |
+
 ### 待实现功能（路线图）
 
-**v0.2.x — 体验完善**
+**v0.4.x — 体验完善**
 - OpenCode 支持 rules
 - 项目置顶
 - ~~批量操作~~ ✅ 已在 v0.2.2 实现批量导入
 - 拖拽导入
 - 暗色模式
 
-**v0.3 — 多平台 & MCP**
+**v0.5 — 多平台 & MCP**
 - Codex CLI / Gemini CLI 平台支持
+- ~~智能体管理~~ ✅ 已在 v0.4.0 实现
 - MCP Server 管理
 - GitHub URL 一键导入
 - 系统托盘、国际化
@@ -248,8 +262,10 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | `requirements.md` | 原始需求描述 |
 | `docs/superpowers/specs/2026-03-31-s-switch-design.md` | MVP 架构设计 spec |
 | `docs/superpowers/specs/2026-04-01-s-switch-v0.2-design.md` | v0.2 设计 spec |
+| `docs/superpowers/specs/2026-04-03-platform-management-design.md` | v0.4.0 平台管理设计 spec |
 | `docs/superpowers/plans/2026-03-31-s-switch-mvp.md` | MVP 实现计划 |
 | `docs/superpowers/plans/2026-04-01-s-switch-v0.2.md` | v0.2 实现计划 |
+| `docs/superpowers/plans/2026-04-03-platform-management.md` | v0.4.0 平台管理实现计划 |
 
 ## 踩坑记录与修复原则
 
