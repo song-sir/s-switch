@@ -74,7 +74,7 @@ function PlatformInfoCard({
   platformId: string;
   platformName: string;
   configDir: string;
-  mappings: Record<string, unknown>;
+  mappings: Record<string, { dir: string; link_type: string }>;
 }) {
   const categoryLabels: Record<string, { label: string; badgeClass: string }> = {
     skill: { label: "Skills", badgeClass: "bg-purple-100 text-purple-700" },
@@ -177,7 +177,7 @@ function CategorySection({
   const { data: resources = [] } = useResources(category);
 
   const allResources = flattenResources(resources);
-  const installStatusMap = useAllInstallStatuses(allResources, category, expanded);
+  const installStatusMap = useAllInstallStatuses(allResources, category, platformId, expanded);
 
   const sortedResources = sortResources(resources, installStatusMap, platformId);
   const installedCount = countInstalled(resources, installStatusMap, platformId);
@@ -392,10 +392,11 @@ function flattenResources(resources: Resource[]): Resource[] {
 function useAllInstallStatuses(
   resources: Resource[],
   category: string,
+  platformId: string,
   enabled: boolean,
 ): Record<string, InstallStatus[]> {
   const queryResult = useQuery({
-    queryKey: ["install-status-batch", "platform", category, resources.map((r) => r.rel_path).join(",")],
+    queryKey: ["install-status-batch", "platform", platformId, category, resources.map((r) => r.rel_path).join(",")],
     queryFn: async () => {
       const results: Record<string, InstallStatus[]> = {};
       await Promise.all(
