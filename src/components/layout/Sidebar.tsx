@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import type { Category } from "../../lib/types";
 import { useProjects } from "../../hooks/useProjects";
+import { usePlatforms } from "../../hooks/useInstallations";
 import { ProjectAddDialog } from "../project/ProjectAddDialog";
 
 const categories: { id: Category | "all"; label: string; icon: string }[] = [
@@ -17,6 +18,8 @@ export function Sidebar() {
   const { category } = useParams<{ category: string }>();
   const { data: projects = [] } = useProjects();
   const [showAddProject, setShowAddProject] = useState(false);
+  const location = useLocation();
+  const { data: platforms = [] } = usePlatforms();
 
   return (
     <aside className="w-56 border-r border-gray-200 bg-white flex flex-col">
@@ -31,6 +34,19 @@ export function Sidebar() {
               category === cat.id ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700 hover:bg-gray-100"
             }`}>
             <span>{cat.icon}</span>{cat.label}
+          </button>
+        ))}
+        <div className="text-xs font-semibold text-gray-400 uppercase px-2 py-1 mt-4">Agents</div>
+        {platforms.map((p) => (
+          <button key={p.id} onClick={() => navigate(`/platforms/${p.id}`)}
+            className={`w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 ${
+              location.pathname === `/platforms/${p.id}` ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700 hover:bg-gray-100"
+            }`}>
+            <span className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold text-white"
+              style={{ backgroundColor: p.id === "claude_code" ? "#f97316" : p.id === "opencode" ? "#8b5cf6" : "#6b7280" }}>
+              {p.id === "claude_code" ? "CC" : p.id === "opencode" ? "OC" : p.id.slice(0, 2).toUpperCase()}
+            </span>
+            {p.name}
           </button>
         ))}
         <div className="flex items-center justify-between mt-4 px-2 py-1">
