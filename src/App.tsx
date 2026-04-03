@@ -5,6 +5,7 @@ import { ResourcesPage } from "./pages/ResourcesPage";
 import { ResourceDetailPage } from "./pages/ResourceDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ProjectPage } from "./pages/ProjectPage";
+import { PlatformPage } from "./pages/PlatformPage";
 
 function ScrollRestorer({ mainRef }: { mainRef: React.RefObject<HTMLElement | null> }) {
   const location = useLocation();
@@ -87,6 +88,7 @@ function App() {
           <Route path="/resources/:category" element={<ResourcesPage />} />
           <Route path="/resources/detail/:category/:name" element={<ResourceDetailPage />} />
           <Route path="/projects/:id" element={<ProjectPage />} />
+          <Route path="/platforms/:platformId" element={<PlatformPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </main>
