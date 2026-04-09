@@ -1,0 +1,213 @@
+<h2>S-Switch v0.5.0 - Config Profile Management Design</h2>
+<p class="subtitle">Complete design for review — Claude Code config profiles with model/API form + JSON editor</p>
+
+<div class="section">
+  <h3>1. Architecture Overview</h3>
+  <div class="mockup">
+    <div class="mockup-header">Data Flow</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <div style="display: flex; align-items: flex-start; gap: 12px; justify-content: center;">
+        <!-- Profiles Storage -->
+        <div style="background: #f0f4ff; padding: 12px; border-radius: 8px; width: 200px; text-align: center;">
+          <div style="font-weight: 600; margin-bottom: 6px;">Profile Files</div>
+          <div style="font-size: 11px; color: #666; font-family: monospace;">
+            ~/.s-switch/configs/<br>
+            &nbsp;&nbsp;claude_code/<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;default.json<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;minimal.json<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;heavy.json
+          </div>
+        </div>
+        <!-- Arrow -->
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 30px;">
+          <div style="font-size: 20px;">&harr;</div>
+          <div style="font-size: 10px; color: #999;">read / write</div>
+        </div>
+        <!-- S-Switch -->
+        <div style="background: #fff7ed; padding: 12px; border-radius: 8px; width: 200px; text-align: center; border: 2px solid #f97316;">
+          <div style="font-weight: 600; margin-bottom: 6px;">S-Switch</div>
+          <div style="font-size: 11px; color: #666;">
+            PlatformPage &gt; Config Tab<br>
+            Model/API Form<br>
+            + JSON Editor
+          </div>
+        </div>
+        <!-- Arrow -->
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 30px;">
+          <div style="font-size: 20px;">&rarr;</div>
+          <div style="font-size: 10px; color: #999;">apply (overwrite)</div>
+        </div>
+        <!-- Live Config -->
+        <div style="background: #f0fdf4; padding: 12px; border-radius: 8px; width: 200px; text-align: center; border: 2px solid #22c55e;">
+          <div style="font-weight: 600; margin-bottom: 6px;">Live Config</div>
+          <div style="font-size: 11px; color: #666; font-family: monospace;">
+            ~/.claude/settings.json
+          </div>
+          <div style="font-size: 10px; color: #22c55e; margin-top: 4px;">Claude Code reads this</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. Switch Flow (Auto-save before switch)</h3>
+  <div class="mockup">
+    <div class="mockup-header">Profile Switch Sequence</div>
+    <div class="mockup-body" style="font-size: 12px; font-family: monospace; line-height: 1.8;">
+      <div style="color: #666;">User clicks "Apply" on profile "minimal"</div>
+      <div style="color: #3b82f6;">&nbsp;&nbsp;1. Read current ~/.claude/settings.json</div>
+      <div style="color: #3b82f6;">&nbsp;&nbsp;2. Save content &rarr; ~/.s-switch/configs/claude_code/{current_active}.json</div>
+      <div style="color: #f97316;">&nbsp;&nbsp;3. Read ~/.s-switch/configs/claude_code/minimal.json</div>
+      <div style="color: #22c55e;">&nbsp;&nbsp;4. Write content &rarr; ~/.claude/settings.json (overwrite)</div>
+      <div style="color: #22c55e;">&nbsp;&nbsp;5. Update active_profile in meta.json &rarr; "minimal"</div>
+      <div style="color: #666; margin-top: 8px;">Result: previous profile saved, new profile applied</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>3. First-time Detection</h3>
+  <div class="mockup">
+    <div class="mockup-header">Initial Setup Flow</div>
+    <div class="mockup-body" style="font-size: 12px; line-height: 1.8;">
+      <div style="display: flex; gap: 16px;">
+        <div style="flex: 1; background: #f9fafb; padding: 10px; border-radius: 6px;">
+          <div style="font-weight: 600; margin-bottom: 4px;">~/.claude/settings.json exists?</div>
+          <div style="color: #22c55e;">&check; Yes &rarr; Copy content to configs/claude_code/<strong>default.json</strong>, mark as active</div>
+          <div style="color: #ef4444;">&cross; No &rarr; Create empty <strong>default.json</strong> with <code>{}</code>, mark as active</div>
+        </div>
+        <div style="flex: 1; background: #f9fafb; padding: 10px; border-radius: 6px;">
+          <div style="font-weight: 600; margin-bottom: 4px;">Meta tracking file</div>
+          <div style="font-family: monospace; font-size: 11px;">
+            ~/.s-switch/configs/claude_code/<strong>meta.json</strong><br>
+            {<br>
+            &nbsp;&nbsp;"active_profile": "default",<br>
+            &nbsp;&nbsp;"config_file": "settings.json",<br>
+            &nbsp;&nbsp;"config_path": "~/.claude/settings.json"<br>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>4. Config Tab UI (Final Mockup)</h3>
+  <div class="mockup">
+    <div class="mockup-header">PlatformPage &gt; Config Tab - Claude Code</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <!-- Platform Info -->
+      <div style="background: #f0f4ff; padding: 10px; border-radius: 8px; margin-bottom: 12px;">
+        <strong>Claude Code</strong>
+        <span style="color: #666; font-size: 12px;"> &middot; ~/.claude &middot; settings.json</span>
+      </div>
+      <!-- Tabs -->
+      <div style="display: flex; border-bottom: 2px solid #e5e7eb; margin-bottom: 16px;">
+        <div style="padding: 8px 16px; color: #999; cursor: pointer;">Resources</div>
+        <div style="padding: 8px 16px; border-bottom: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; margin-bottom: -2px;">Config</div>
+      </div>
+      <!-- Content -->
+      <div style="display: flex; gap: 16px;">
+        <!-- Profile List -->
+        <div style="width: 180px; flex-shrink: 0;">
+          <div style="font-size: 11px; color: #999; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Profiles</div>
+          <!-- Active -->
+          <div style="padding: 10px; background: #22c55e10; border: 1.5px solid #22c55e; border-radius: 8px; margin-bottom: 6px; cursor: pointer;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 500;">default</span>
+              <span style="width: 8px; height: 8px; background: #22c55e; border-radius: 50%;"></span>
+            </div>
+          </div>
+          <!-- Others -->
+          <div style="padding: 10px; background: #3b82f610; border: 1.5px solid #3b82f6; border-radius: 8px; margin-bottom: 6px; cursor: pointer;">
+            <span style="font-weight: 500;">minimal</span>
+          </div>
+          <div style="padding: 10px; background: #f5f5f5; border-radius: 8px; margin-bottom: 6px; cursor: pointer;">
+            <span>heavy-agents</span>
+          </div>
+          <!-- New -->
+          <div style="padding: 10px; border: 1.5px dashed #ccc; border-radius: 8px; text-align: center; color: #999; cursor: pointer;">
+            + New Profile
+          </div>
+        </div>
+
+        <!-- Config Editor -->
+        <div style="flex: 1;">
+          <!-- Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+              <h3 style="margin: 0; font-size: 16px;">minimal</h3>
+              <div style="font-size: 11px; color: #999;">Not active</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button style="background: #22c55e; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer;">Apply</button>
+              <button style="background: white; border: 1px solid #ddd; padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer;">Duplicate</button>
+              <button style="background: white; border: 1px solid #ddd; padding: 6px 14px; border-radius: 6px; font-size: 12px; color: #ef4444; cursor: pointer;">Delete</button>
+            </div>
+          </div>
+
+          <!-- Model & API Form -->
+          <div style="background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Model & API Settings</div>
+            <div style="display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: center; font-size: 12px;">
+              <span style="color: #666;">Primary Model</span>
+              <select style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; background: white;">
+                <option>claude-sonnet-4-5-20250514</option>
+              </select>
+              <span style="color: #666;">Small/Fast Model</span>
+              <select style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; background: white;">
+                <option>claude-haiku-4-5-20251001</option>
+              </select>
+              <span style="color: #666;">API Key</span>
+              <input type="password" value="sk-ant-xxxxx" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px;">
+              <span style="color: #666;">Base URL</span>
+              <input value="https://api.anthropic.com" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+          </div>
+
+          <!-- JSON Editor -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="font-size: 13px; font-weight: 600;">Other Settings</div>
+              <span style="font-size: 11px; color: #999;">JSON editor for custom fields</span>
+            </div>
+            <div style="background: #1e1e1e; color: #d4d4d4; padding: 14px; border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre; line-height: 1.6; min-height: 100px;">{
+  "permissions": {
+    "allow": ["Read(*)"],
+    "deny": []
+  }
+}</div>
+          </div>
+
+          <!-- Save -->
+          <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+            <button style="background: #3b82f6; color: white; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px; cursor: pointer;">Save Profile</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>5. File System Structure</h3>
+  <div class="mockup">
+    <div class="mockup-header">~/.s-switch/ directory</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 12px; line-height: 1.8;">
+      <span style="color: #999;">~/.s-switch/</span><br>
+      &nbsp;&nbsp;config.json&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #999;"># existing S-Switch config</span><br>
+      &nbsp;&nbsp;skills/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #999;"># existing resources</span><br>
+      &nbsp;&nbsp;agents/<br>
+      &nbsp;&nbsp;rules/<br>
+      &nbsp;&nbsp;commands/<br>
+      &nbsp;&nbsp;<strong style="color: #f97316;">configs/</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #999;"># NEW: config profiles</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<strong style="color: #f97316;">claude_code/</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #999;"># per-platform directory</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;meta.json&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #999;"># active_profile + config_path</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;default.json&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #999;"># profile: full settings.json content</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;minimal.json<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;heavy-agents.json
+    </div>
+  </div>
+</div>

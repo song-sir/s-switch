@@ -1,0 +1,133 @@
+<h2>Config Tab - Updated Model & API Form</h2>
+<p class="subtitle">Free-text model input + env variable mapping</p>
+
+<div class="section">
+  <h3>Updated Config Editor</h3>
+  <div class="mockup">
+    <div class="mockup-header">PlatformPage &gt; Config Tab - Claude Code</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <!-- Tabs -->
+      <div style="display: flex; border-bottom: 2px solid #e5e7eb; margin-bottom: 16px;">
+        <div style="padding: 8px 16px; color: #999;">Resources</div>
+        <div style="padding: 8px 16px; border-bottom: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; margin-bottom: -2px;">Config</div>
+      </div>
+      <div style="display: flex; gap: 16px;">
+        <!-- Profile List (simplified) -->
+        <div style="width: 170px; flex-shrink: 0;">
+          <div style="font-size: 11px; color: #999; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Profiles</div>
+          <div style="padding: 10px; background: #22c55e10; border: 1.5px solid #22c55e; border-radius: 8px; margin-bottom: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 500;">default</span>
+              <span style="width: 8px; height: 8px; background: #22c55e; border-radius: 50%;"></span>
+            </div>
+          </div>
+          <div style="padding: 10px; background: #3b82f610; border: 1.5px solid #3b82f6; border-radius: 8px; margin-bottom: 6px;">
+            <span style="font-weight: 500;">minimal</span>
+          </div>
+          <div style="padding: 10px; border: 1.5px dashed #ccc; border-radius: 8px; text-align: center; color: #999;">+ New</div>
+        </div>
+
+        <!-- Config Editor -->
+        <div style="flex: 1;">
+          <!-- Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+              <h3 style="margin: 0; font-size: 16px;">minimal</h3>
+              <div style="font-size: 11px; color: #999;">Not active</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button style="background: #22c55e; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px;">Apply</button>
+              <button style="background: white; border: 1px solid #ddd; padding: 6px 14px; border-radius: 6px; font-size: 12px;">Duplicate</button>
+              <button style="background: white; border: 1px solid #ddd; padding: 6px 14px; border-radius: 6px; font-size: 12px; color: #ef4444;">Delete</button>
+            </div>
+          </div>
+
+          <!-- Model Settings -->
+          <div style="background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Model Settings</div>
+            <div style="display: grid; grid-template-columns: 200px 1fr; gap: 8px; align-items: center; font-size: 12px;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_MODEL</span>
+              <input value="claude-sonnet-4-5-20250514" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box;">
+
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_SMALL_FAST_MODEL</span>
+              <input value="claude-haiku-4-5-20251001" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box;">
+
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_REASONING_MODEL</span>
+              <input value="" placeholder="Optional" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+            </div>
+          </div>
+
+          <!-- API Settings -->
+          <div style="background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">API Settings</div>
+            <div style="display: grid; grid-template-columns: 200px 1fr; gap: 8px; align-items: center; font-size: 12px;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_API_KEY</span>
+              <div style="display: flex; gap: 4px;">
+                <input type="password" value="sk-ant-api03-xxxxx" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+                <button style="padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; background: white; font-size: 11px; cursor: pointer; white-space: nowrap;">Show</button>
+              </div>
+
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_BASE_URL</span>
+              <input value="" placeholder="https://api.anthropic.com (default)" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+            </div>
+          </div>
+
+          <!-- JSON Editor -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="font-size: 13px; font-weight: 600;">Other Settings</div>
+              <span style="font-size: 11px; color: #999;">JSON editor for permissions, env, etc.</span>
+            </div>
+            <div style="background: #1e1e1e; color: #d4d4d4; padding: 14px; border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre; line-height: 1.6; min-height: 80px;">{
+  "permissions": {
+    "allow": ["Read(*)"],
+    "deny": []
+  }
+}</div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+            <button style="background: #3b82f6; color: white; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px;">Save Profile</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Key Design Decision: Form ↔ JSON Mapping</h3>
+  <div class="mockup">
+    <div class="mockup-header">How form fields map to settings.json</div>
+    <div class="mockup-body" style="font-size: 12px;">
+      <div style="display: flex; gap: 16px;">
+        <div style="flex: 1;">
+          <div style="font-weight: 600; margin-bottom: 8px;">Form Fields (extracted from JSON)</div>
+          <div style="font-family: monospace; font-size: 11px; line-height: 2;">
+            <div><span style="color: #3b82f6;">ANTHROPIC_MODEL</span> &larr; env.ANTHROPIC_MODEL</div>
+            <div><span style="color: #3b82f6;">ANTHROPIC_SMALL_FAST_MODEL</span> &larr; env.ANTHROPIC_SMALL_FAST_MODEL</div>
+            <div><span style="color: #3b82f6;">ANTHROPIC_REASONING_MODEL</span> &larr; env.ANTHROPIC_REASONING_MODEL</div>
+            <div><span style="color: #22c55e;">ANTHROPIC_API_KEY</span> &larr; env.ANTHROPIC_API_KEY</div>
+            <div><span style="color: #22c55e;">ANTHROPIC_BASE_URL</span> &larr; env.ANTHROPIC_BASE_URL</div>
+          </div>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-weight: 600; margin-bottom: 8px;">Actual settings.json structure</div>
+          <div style="background: #1e1e1e; color: #d4d4d4; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 11px; white-space: pre; line-height: 1.5;">{
+  <span style="color: #9cdcfe;">"env"</span>: {
+    <span style="color: #ce9178;">"ANTHROPIC_MODEL"</span>: <span style="color: #ce9178;">"claude-sonnet-4-5-..."</span>,
+    <span style="color: #ce9178;">"ANTHROPIC_SMALL_FAST_MODEL"</span>: <span style="color: #ce9178;">"..."</span>,
+    <span style="color: #ce9178;">"ANTHROPIC_API_KEY"</span>: <span style="color: #ce9178;">"sk-..."</span>,
+    <span style="color: #ce9178;">"ANTHROPIC_BASE_URL"</span>: <span style="color: #ce9178;">"..."</span>
+  },
+  <span style="color: #9cdcfe;">"permissions"</span>: { ... },
+  <span style="color: #6a9955;">// other fields stay in JSON editor</span>
+}</div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; padding: 10px; background: #fff7ed; border-radius: 6px; font-size: 12px;">
+        <strong>Merge rule:</strong> Save time, form fields write to <code>env.*</code>, JSON editor holds everything else. On load, extract <code>env.ANTHROPIC_*</code> into form, show remaining JSON in editor. On save, merge form values back into <code>env</code> + other JSON fields.
+      </div>
+    </div>
+  </div>
+</div>

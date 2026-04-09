@@ -1,0 +1,176 @@
+<h2>cc-switch Reference vs S-Switch Config Design</h2>
+<p class="subtitle">cc-switch's provider-based config management approach and how to adapt for S-Switch</p>
+
+<div class="section">
+  <h3>cc-switch Architecture Summary</h3>
+  <div class="mockup">
+    <div class="mockup-header">cc-switch: Provider Model</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <div style="display: flex; gap: 20px;">
+        <div style="flex: 1;">
+          <div style="font-weight: 600; margin-bottom: 8px; color: #3b82f6;">Storage</div>
+          <ul style="margin: 0; padding-left: 16px; line-height: 1.8;">
+            <li><strong>SQLite DB</strong> (<code>~/.cc-switch/cc-switch.db</code>) stores all providers</li>
+            <li>Each provider = complete settings snapshot (JSON)</li>
+            <li>One marked as <code>is_current</code></li>
+          </ul>
+        </div>
+        <div style="flex: 1;">
+          <div style="font-weight: 600; margin-bottom: 8px; color: #f97316;">Switch Flow</div>
+          <ul style="margin: 0; padding-left: 16px; line-height: 1.8;">
+            <li>Select provider &rarr; mark as current in DB</li>
+            <li>Sanitize (remove internal fields)</li>
+            <li><strong>Write to <code>~/.claude/settings.json</code></strong> (overwrite)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>cc-switch Form Fields (Claude Code)</h3>
+  <div class="mockup">
+    <div class="mockup-header">ClaudeFormFields.tsx - Structured form controls</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div style="background: #f0f4ff; padding: 10px; border-radius: 6px;">
+          <div style="font-weight: 600; margin-bottom: 6px;">Model Settings (Form)</div>
+          <ul style="margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.7;">
+            <li>ANTHROPIC_MODEL (primary)</li>
+            <li>ANTHROPIC_REASONING_MODEL</li>
+            <li>ANTHROPIC_DEFAULT_HAIKU_MODEL</li>
+            <li>ANTHROPIC_DEFAULT_SONNET_MODEL</li>
+            <li>ANTHROPIC_DEFAULT_OPUS_MODEL</li>
+          </ul>
+        </div>
+        <div style="background: #f0fdf4; padding: 10px; border-radius: 6px;">
+          <div style="font-weight: 600; margin-bottom: 6px;">API Settings (Form)</div>
+          <ul style="margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.7;">
+            <li>API Key (ANTHROPIC_AUTH_TOKEN)</li>
+            <li>Base URL (+ speed test)</li>
+            <li>API Format (anthropic/openai)</li>
+            <li>isFullUrl toggle</li>
+          </ul>
+        </div>
+        <div style="background: #fff7ed; padding: 10px; border-radius: 6px; grid-column: 1 / -1;">
+          <div style="font-weight: 600; margin-bottom: 6px;">Other Settings &rarr; Raw JSON Editor</div>
+          <div style="font-size: 12px; color: #666;">permissions, env, custom fields... all editable as JSON</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>S-Switch Adaptation: How should we differ?</h3>
+  <div style="display: flex; gap: 12px;">
+    <div class="mockup" style="flex: 1;">
+      <div class="mockup-header" style="background: #22c55e20; color: #16a34a;">S-Switch Simplified Approach</div>
+      <div class="mockup-body" style="font-size: 13px;">
+        <div style="margin-bottom: 10px;">
+          <strong>Key Differences from cc-switch:</strong>
+        </div>
+        <ul style="margin: 0; padding-left: 16px; line-height: 2;">
+          <li>S-Switch is a <strong>resource manager</strong>, not a provider manager</li>
+          <li>No API key / endpoint management (out of scope)</li>
+          <li>Focus on <strong>model selection + custom JSON</strong></li>
+          <li>Profiles stored as <strong>JSON files in <code>~/.s-switch/configs/</code></strong></li>
+          <li>Lighter weight: fewer form fields, simpler switching</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Proposed S-Switch Config Tab Layout (Option C)</h3>
+  <div class="mockup">
+    <div class="mockup-header">PlatformPage &gt; Config Tab - Claude Code</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <div style="background: #f0f4ff; padding: 10px; border-radius: 8px; margin-bottom: 12px;">
+        <strong>Claude Code</strong>
+        <span style="color: #666; font-size: 12px;"> &middot; ~/.claude &middot; settings.json</span>
+      </div>
+      <div style="display: flex; border-bottom: 2px solid #e5e7eb; margin-bottom: 16px;">
+        <div style="padding: 8px 16px; color: #999;">Resources</div>
+        <div style="padding: 8px 16px; border-bottom: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; margin-bottom: -2px;">Config</div>
+      </div>
+      <div style="display: flex; gap: 16px;">
+        <!-- Profile List -->
+        <div style="width: 180px; flex-shrink: 0;">
+          <div style="font-size: 11px; color: #999; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Profiles</div>
+          <div style="padding: 10px; background: #22c55e15; border: 1.5px solid #22c55e; border-radius: 8px; margin-bottom: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 500;">default</span>
+              <span style="width: 8px; height: 8px; background: #22c55e; border-radius: 50%; display: inline-block;"></span>
+            </div>
+            <div style="font-size: 11px; color: #666; margin-top: 2px;">From existing settings</div>
+          </div>
+          <div style="padding: 10px; background: #f5f5f5; border-radius: 8px; margin-bottom: 6px; cursor: pointer;">
+            <span>minimal</span>
+            <div style="font-size: 11px; color: #666; margin-top: 2px;">Only essential settings</div>
+          </div>
+          <div style="padding: 10px; background: #f5f5f5; border-radius: 8px; margin-bottom: 6px; cursor: pointer;">
+            <span>heavy-agents</span>
+            <div style="font-size: 11px; color: #666; margin-top: 2px;">Max permissions</div>
+          </div>
+          <div style="padding: 10px; border: 1.5px dashed #ccc; border-radius: 8px; text-align: center; color: #999; cursor: pointer;">
+            + New Profile
+          </div>
+        </div>
+        <!-- Config Editor -->
+        <div style="flex: 1;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+              <h3 style="margin: 0; font-size: 16px;">default</h3>
+              <div style="font-size: 11px; color: #22c55e;">Currently active</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="mock-button" style="background: #22c55e; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px;">Apply</button>
+              <button class="mock-button" style="padding: 6px 14px; border-radius: 6px; font-size: 12px;">Duplicate</button>
+              <button class="mock-button" style="padding: 6px 14px; border-radius: 6px; font-size: 12px; color: #ef4444;">Delete</button>
+            </div>
+          </div>
+
+          <!-- Model Form Section -->
+          <div style="background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Model Settings</div>
+            <div style="display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: center; font-size: 12px;">
+              <span style="color: #666;">Primary Model</span>
+              <select class="mock-input" style="padding: 6px 8px; font-size: 12px; border-radius: 4px;">
+                <option>claude-sonnet-4-5-20250514</option>
+                <option>claude-opus-4-6</option>
+                <option>claude-haiku-4-5-20251001</option>
+              </select>
+              <span style="color: #666;">Small/Fast Model</span>
+              <select class="mock-input" style="padding: 6px 8px; font-size: 12px; border-radius: 4px;">
+                <option>claude-haiku-4-5-20251001</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- JSON Editor Section -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="font-size: 13px; font-weight: 600;">Other Settings</div>
+              <span style="font-size: 11px; color: #999;">Edit JSON directly</span>
+            </div>
+            <div style="background: #1e1e1e; color: #d4d4d4; padding: 14px; border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre; line-height: 1.6; min-height: 120px;">{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Read(*)"
+    ],
+    "deny": []
+  },
+  "env": {
+    "CLAUDE_CODE_MAX_TURNS": "50"
+  }
+}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

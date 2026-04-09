@@ -1,0 +1,106 @@
+<h2>Config Tab - Unified View</h2>
+<p class="subtitle">Form edits reflect in JSON below in real-time</p>
+
+<div class="section">
+  <div class="mockup">
+    <div class="mockup-header">PlatformPage &gt; Config Tab - Claude Code</div>
+    <div class="mockup-body" style="font-size: 13px;">
+      <div style="display: flex; gap: 16px;">
+        <!-- Profile List -->
+        <div style="width: 170px; flex-shrink: 0;">
+          <div style="font-size: 11px; color: #999; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Profiles</div>
+          <div style="padding: 10px; background: #22c55e10; border: 1.5px solid #22c55e; border-radius: 8px; margin-bottom: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 500;">default</span>
+              <span style="width: 8px; height: 8px; background: #22c55e; border-radius: 50%;"></span>
+            </div>
+          </div>
+          <div style="padding: 10px; background: #3b82f610; border: 1.5px solid #3b82f6; border-radius: 8px; margin-bottom: 6px;">
+            <span style="font-weight: 500;">minimal</span>
+          </div>
+          <div style="padding: 10px; border: 1.5px dashed #ccc; border-radius: 8px; text-align: center; color: #999;">+ New</div>
+        </div>
+
+        <!-- Config Editor -->
+        <div style="flex: 1;">
+          <!-- Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+              <h3 style="margin: 0; font-size: 16px;">minimal</h3>
+              <div style="font-size: 11px; color: #999;">Not active</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button style="background: #22c55e; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px;">Apply</button>
+              <button style="background: white; border: 1px solid #ddd; padding: 6px 14px; border-radius: 6px; font-size: 12px;">Duplicate</button>
+              <button style="background: white; border: 1px solid #ddd; padding: 6px 14px; border-radius: 6px; font-size: 12px; color: #ef4444;">Delete</button>
+            </div>
+          </div>
+
+          <!-- Model Settings Form -->
+          <div style="background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Model Settings</div>
+            <div style="display: grid; grid-template-columns: 240px 1fr; gap: 8px; align-items: center; font-size: 12px;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_MODEL</span>
+              <input value="claude-sonnet-4-5-20250514" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_SMALL_FAST_MODEL</span>
+              <input value="claude-haiku-4-5-20251001" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_REASONING_MODEL</span>
+              <input value="" placeholder="Optional" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_DEFAULT_HAIKU_MODEL</span>
+              <input value="" placeholder="Optional" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_DEFAULT_SONNET_MODEL</span>
+              <input value="" placeholder="Optional" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_DEFAULT_OPUS_MODEL</span>
+              <input value="" placeholder="Optional" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+            </div>
+          </div>
+
+          <!-- API Settings Form -->
+          <div style="background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 14px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">API Settings</div>
+            <div style="display: grid; grid-template-columns: 240px 1fr; gap: 8px; align-items: center; font-size: 12px;">
+              <select style="padding: 4px 4px; font-size: 11px; border: 1px solid #ddd; border-radius: 4px; background: white; font-family: monospace; color: #666;">
+                <option selected>ANTHROPIC_AUTH_TOKEN</option>
+                <option>ANTHROPIC_API_KEY</option>
+              </select>
+              <div style="display: flex; gap: 4px;">
+                <input type="password" value="sk-ant-api03-xxxxx" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
+                <button style="padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; background: white; font-size: 11px; cursor: pointer; white-space: nowrap;">Show</button>
+              </div>
+              <span style="color: #666; font-family: monospace; font-size: 11px;">ANTHROPIC_BASE_URL</span>
+              <input value="" placeholder="https://api.anthropic.com (default)" style="padding: 6px 8px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; color: #999;">
+            </div>
+          </div>
+
+          <!-- Full JSON Preview (synced with form) -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="font-size: 13px; font-weight: 600;">settings.json</div>
+              <span style="font-size: 11px; color: #999;">Form changes reflect here &middot; editable</span>
+            </div>
+            <div style="background: #1e1e1e; color: #d4d4d4; padding: 14px; border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre; line-height: 1.6;">{
+  <span style="color: #9cdcfe;">"env"</span>: {
+    <span style="color: #ce9178;">"ANTHROPIC_AUTH_TOKEN"</span>: <span style="color: #ce9178;">"sk-ant-api03-xxxxx"</span>,
+    <span style="color: #ce9178;">"ANTHROPIC_MODEL"</span>: <span style="color: #ce9178;">"claude-sonnet-4-5-20250514"</span>,
+    <span style="color: #ce9178;">"ANTHROPIC_SMALL_FAST_MODEL"</span>: <span style="color: #ce9178;">"claude-haiku-4-5-20251001"</span>
+  },
+  <span style="color: #9cdcfe;">"permissions"</span>: {
+    <span style="color: #ce9178;">"allow"</span>: [
+      <span style="color: #ce9178;">"Read(*)"</span>
+    ],
+    <span style="color: #ce9178;">"deny"</span>: []
+  }
+}</div>
+            <div style="margin-top: 6px; padding: 8px; background: #fff7ed; border-radius: 6px; font-size: 11px; color: #92400e;">
+              <strong>Sync rules:</strong> Form &rarr; JSON: form changes instantly update <code>env.*</code> in JSON. JSON &rarr; Form: editing <code>env.ANTHROPIC_*</code> in JSON updates form fields. Empty optional fields omitted from JSON.
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+            <button style="background: #3b82f6; color: white; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px;">Save Profile</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

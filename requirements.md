@@ -1,4 +1,6 @@
 
+核心规则：必须中文输出
+
 **头脑风暴**
 现在要做一个应用可以管理 claude code 、opencode 这些智能体 agent 的 skills 、common 、agents、rules，该应用可以在 macOS 和 windows 上运行
 - skills 、common 、agents、rules 在一个目录下统一管理，目录默认为：~/.s-switch/ 可以设置指定其他目录
@@ -99,16 +101,26 @@ import 修改需求（一定要先检查当前的逻辑，确定已经掌握）
 refresh 增加动画效果，点击 refresh 应该有刷新的动画效果，这个用户就知道是在刷新或者加载，不然用户可能以为卡住了
 
 
-智能体 agent 管理（Claude Code 和 OpenCode）
+现在开始实现当初的计划：智能体 agent 管理（Claude Code 和 OpenCode）
 1. 管理智能体 agent 的 skills 、common 、agents、rules，例如展开 skills 列出所有可用的 skills 已安装的在最前面
 2. 可以安装和卸载资源
+3. 可以参考“项目管理”的实现
 
-项目管理
+现在开始实现当初的计划：项目管理
 1. add 项目增加一个 Project Description（项目描述），这个是由用户输入的，可以为空
 2. 在 NAME 、PATH 、REGISTERED 下面显示 DESCRIPTION
 3. 下面是管理项目的 skills 、common 、agents、rules，例如展开 skills 列出所有可用的 skills 已安装的在最前面
 4. 可以安装和卸载资源
 
+项目管理问题：
+1. 图标灰色半透明（未安装），点击图标可以在对应目录下看到软连接成功但是未显示原色图标 + 平台色背景（安装）
+2. 再次点击没有卸载（删除软连接）
+3. 例如：在 skills 中将该项目安装到项目后，在项目管理中未显示原色图标 + 平台色背景（安装），command 、agents、rules 也有同样的问题
+
 - 可以在浏览器中展示 mockup 和布局
 
-
+1. 新增加配置智能体 agent 配置文件管理，可以管理多个配置文件，但是只能应用一个配置文件，配置文件不是软连接而是覆盖源文件
+claude code 配置文件：~/.claude/settings.json
+opencode 配置文件：~/.config/opencode/opencode.json
+2. 第一次检查智能体 agent 是否已经有配置文件，如果与加载配置文件内容并保存这个配置文件命名为 default
+3. 模型配置表单的方式配置，其他配置用户可以自定义
