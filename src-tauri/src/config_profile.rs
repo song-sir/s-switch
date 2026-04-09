@@ -22,7 +22,7 @@ fn live_config_path(platform_id: &str, config: &crate::models::AppConfig) -> Res
     let (real_platform_id, config_file) = match platform_id {
         "claude_code" => ("claude_code", "settings.json"),
         "opencode" => ("opencode", "opencode.json"),
-        "opencode_oh_my" => ("opencode", "oh-my-opencode.json"),
+        "opencode_oh_my" => ("opencode", "oh-my-openagent.json"),
         _ => return Err(AppError::Config(format!("Unknown config file for platform: {}", platform_id))),
     };
     let platform = config.platforms.get(real_platform_id)
@@ -58,8 +58,16 @@ pub fn init_profiles(
     let dir = profiles_dir(&config.repo_path, platform_id);
     fs::create_dir_all(&dir)?;
 
-    // If meta.json already exists, just return it
+    // If meta.json already exists, sync live config to active profile and return
     if let Some(meta) = read_meta(&config.repo_path, platform_id)? {
+        // Sync: if live config exists, update the active profile with its current content
+        // This ensures external edits to the live config are reflected in the profile
+        let live_path = live_config_path(platform_id, config)?;
+        if live_path.exists() {
+            let live_content = fs::read_to_string(&live_path)?;
+            let active_path = dir.join(format!("{}.json", meta.active_profile));
+            fs::write(&active_path, &live_content)?;
+        }
         return Ok(meta);
     }
 

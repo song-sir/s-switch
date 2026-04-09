@@ -63,7 +63,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `components/project/ProjectResourceCard.tsx` | 项目资源卡片（ResourceCard 风格 + PlatformIcon 安装控制） |
 | `components/config/ConfigPanel.tsx` | Config Tab 主组件，根据 platformId 分发：Claude Code 直接渲染 ConfigEditor；OpenCode 渲染 sub-tab + OpenCodeConfigEditor/OhMyOpenCodeEditor |
 | `components/config/OpenCodeConfigEditor.tsx` | OpenCode opencode.json 编辑器（model 表单 + 动态 Provider 卡片 + JSON） |
-| `components/config/OhMyOpenCodeEditor.tsx` | oh-my-opencode.json 编辑器（动态 Agents/Categories + JSON） |
+| `components/config/OhMyOpenCodeEditor.tsx` | oh-my-openagent.json 编辑器（动态 Agents/Categories + JSON） |
 | `components/config/ProfileList.tsx` | Profile 列表组件（选择、新建） |
 | `components/config/ConfigEditor.tsx` | 配置编辑器（header + ModelForm + ApiForm + JSON editor + save） |
 | `components/config/ModelForm.tsx` | 模型配置表单（6 个字段） |
@@ -186,7 +186,7 @@ PlatformPage 通过 Tab 切换（Resources / Config），Config tab 包含：
 
 ### 当前范围
 
-仅支持 Claude Code（`settings.json`）和 OpenCode（`opencode.json` + `oh-my-opencode.json`）。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
+仅支持 Claude Code（`settings.json`）和 OpenCode（`opencode.json` + `oh-my-openagent.json`）。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
 
 ## UX 细节
 
@@ -309,9 +309,9 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 
 | 功能 | 说明 |
 |------|------|
-| OpenCode Config Sub-tabs | Config Tab 内双 sub-tab：OpenCode Config / oh-my-opencode |
+| OpenCode Config Sub-tabs | Config Tab 内双 sub-tab：OpenCode Config / oh-my-openagent |
 | opencode.json Profile 管理 | model/small_model 表单 + 动态 Provider 卡片（可折叠，含 name/npm/baseURL/apiKey + 可增删改 Models）+ JSON 编辑器 |
-| oh-my-opencode.json Profile 管理 | 动态 Agents + Categories 列表（key 可增删改）+ JSON 编辑器 |
+| oh-my-openagent.json Profile 管理 | 动态 Agents + Categories 列表（key 可增删改）+ JSON 编辑器 |
 | 后端 config_type 扩展 | `opencode_oh_my` 虚拟 config_type，复用 opencode 平台的 user_config_dir |
 | Form ↔ JSON 双向同步 | 两个编辑器均支持表单和 JSON 编辑器双向同步 |
 

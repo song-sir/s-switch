@@ -427,7 +427,7 @@ export function OhMyOpenCodeEditor({
       {/* JSON Editor */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <div className="text-sm font-semibold">oh-my-opencode.json</div>
+          <div className="text-sm font-semibold">oh-my-openagent.json</div>
           <span className="text-xs text-gray-400">Form changes reflect here</span>
         </div>
         <textarea

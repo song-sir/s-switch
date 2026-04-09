@@ -106,7 +106,7 @@ function ConfigPanelInner({
 
 const SUB_TABS = [
   { key: "opencode" as const, label: "OpenCode Config" },
-  { key: "opencode_oh_my" as const, label: "oh-my-opencode" },
+  { key: "opencode_oh_my" as const, label: "oh-my-openagent" },
 ];
 
 export function ConfigPanel({ platformId }: ConfigPanelProps) {
