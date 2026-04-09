@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { ProfileList } from "./ProfileList";
 import { ConfigEditor } from "./ConfigEditor";
+import { OpenCodeConfigEditor } from "./OpenCodeConfigEditor";
+import { OhMyOpenCodeEditor } from "./OhMyOpenCodeEditor";
 import {
   useInitConfigProfiles,
   useConfigProfiles,
@@ -8,25 +10,32 @@ import {
   useDeleteConfigProfile,
   useApplyConfigProfile,
 } from "../../hooks/useConfigProfiles";
+import { useAppStore } from "../../stores/appStore";
 
 interface ConfigPanelProps {
   platformId: string;
 }
 
-export function ConfigPanel({ platformId }: ConfigPanelProps) {
-  const { data: meta, isLoading: metaLoading } = useInitConfigProfiles(platformId);
+/** Inner panel: one profile list + one editor, driven by configType */
+function ConfigPanelInner({
+  configType,
+  EditorComponent,
+}: {
+  configType: string;
+  EditorComponent: typeof ConfigEditor;
+}) {
+  const { data: meta, isLoading: metaLoading } = useInitConfigProfiles(configType);
   const { data: profiles = [], isLoading: profilesLoading } = useConfigProfiles(
-    platformId,
+    configType,
     !!meta,
   );
 
   const [selectedProfile, setSelectedProfile] = useState("");
 
-  const saveMutation = useSaveConfigProfile(platformId);
-  const deleteMutation = useDeleteConfigProfile(platformId);
-  const applyMutation = useApplyConfigProfile(platformId);
+  const saveMutation = useSaveConfigProfile(configType);
+  const deleteMutation = useDeleteConfigProfile(configType);
+  const applyMutation = useApplyConfigProfile(configType);
 
-  // Auto-select active profile on first load, or when selected profile is deleted
   useEffect(() => {
     if (profiles.length === 0) return;
     const exists = profiles.some((p) => p.name === selectedProfile);
@@ -67,7 +76,6 @@ export function ConfigPanel({ platformId }: ConfigPanelProps) {
     if (!selectedProfile) return;
     if (!confirm(`Delete profile "${selectedProfile}"?`)) return;
     await deleteMutation.mutateAsync(selectedProfile);
-    // Will auto-select via useEffect
   };
 
   return (
@@ -79,7 +87,7 @@ export function ConfigPanel({ platformId }: ConfigPanelProps) {
         onCreate={handleCreate}
       />
       {currentProfile ? (
-        <ConfigEditor
+        <EditorComponent
           profile={currentProfile}
           onSave={handleSave}
           onApply={handleApply}
@@ -92,6 +100,49 @@ export function ConfigPanel({ platformId }: ConfigPanelProps) {
           Select a profile to edit
         </div>
       )}
+    </div>
+  );
+}
+
+const SUB_TABS = [
+  { key: "opencode" as const, label: "OpenCode Config" },
+  { key: "opencode_oh_my" as const, label: "oh-my-opencode" },
+];
+
+export function ConfigPanel({ platformId }: ConfigPanelProps) {
+  const subTab = useAppStore((s) => s.opencodeConfigSubTab);
+  const setSubTab = useAppStore((s) => s.setOpencodeConfigSubTab);
+
+  // Claude Code: render directly
+  if (platformId === "claude_code") {
+    return <ConfigPanelInner configType="claude_code" EditorComponent={ConfigEditor} />;
+  }
+
+  // OpenCode: sub-tabs
+  const EditorComponent = subTab === "opencode" ? OpenCodeConfigEditor : OhMyOpenCodeEditor;
+
+  return (
+    <div>
+      <div className="flex gap-1 mb-4">
+        {SUB_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setSubTab(tab.key)}
+            className={`px-3 py-1.5 text-xs rounded-md transition-colors ${
+              subTab === tab.key
+                ? "bg-blue-500 text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <ConfigPanelInner
+        key={subTab}
+        configType={subTab}
+        EditorComponent={EditorComponent as typeof ConfigEditor}
+      />
     </div>
   );
 }
