@@ -41,6 +41,14 @@ pub fn run() {
             commands::verify_links,
             commands::get_settings,
             commands::update_settings,
+            // Config profile commands
+            commands::init_config_profiles,
+            commands::list_config_profiles,
+            commands::get_config_profile,
+            commands::save_config_profile,
+            commands::delete_config_profile,
+            commands::apply_config_profile,
+            commands::get_config_meta,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

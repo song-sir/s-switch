@@ -1,3 +1,4 @@
+use crate::config_profile;
 use crate::models::*;
 use crate::platform;
 use crate::scanner;
@@ -313,4 +314,75 @@ pub fn update_settings(state: State<'_, AppState>, new_config: AppConfig) -> Res
     let mut config = state.config.lock().unwrap();
     *config = new_config;
     Ok(())
+}
+
+#[tauri::command]
+pub fn init_config_profiles(
+    state: State<'_, AppState>,
+    platform_id: String,
+) -> Result<crate::models::ConfigMeta, String> {
+    let config = state.config.lock().unwrap();
+    config_profile::init_profiles(&platform_id, &config).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn list_config_profiles(
+    state: State<'_, AppState>,
+    platform_id: String,
+) -> Result<Vec<crate::models::ConfigProfile>, String> {
+    let config = state.config.lock().unwrap();
+    config_profile::list_profiles(&platform_id, &config).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_config_profile(
+    state: State<'_, AppState>,
+    platform_id: String,
+    profile_name: String,
+) -> Result<crate::models::ConfigProfile, String> {
+    let config = state.config.lock().unwrap();
+    config_profile::get_profile(&platform_id, &profile_name, &config).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn save_config_profile(
+    state: State<'_, AppState>,
+    platform_id: String,
+    profile_name: String,
+    content: String,
+) -> Result<(), String> {
+    let config = state.config.lock().unwrap();
+    config_profile::save_profile(&platform_id, &profile_name, &content, &config)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_config_profile(
+    state: State<'_, AppState>,
+    platform_id: String,
+    profile_name: String,
+) -> Result<(), String> {
+    let config = state.config.lock().unwrap();
+    config_profile::delete_profile(&platform_id, &profile_name, &config)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn apply_config_profile(
+    state: State<'_, AppState>,
+    platform_id: String,
+    profile_name: String,
+) -> Result<(), String> {
+    let config = state.config.lock().unwrap();
+    config_profile::apply_profile(&platform_id, &profile_name, &config)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_config_meta(
+    state: State<'_, AppState>,
+    platform_id: String,
+) -> Result<crate::models::ConfigMeta, String> {
+    let config = state.config.lock().unwrap();
+    config_profile::get_meta(&platform_id, &config).map_err(|e| e.to_string())
 }
