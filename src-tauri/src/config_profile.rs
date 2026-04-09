@@ -18,13 +18,15 @@ fn meta_path(repo_path: &str, platform_id: &str) -> PathBuf {
 
 /// Get the config file path for the platform's live config (e.g. ~/.claude/settings.json)
 fn live_config_path(platform_id: &str, config: &crate::models::AppConfig) -> Result<PathBuf, AppError> {
-    let platform = config.platforms.get(platform_id)
-        .ok_or_else(|| AppError::NotFound(format!("Platform not found: {}", platform_id)))?;
-    let config_file = match platform_id {
-        "claude_code" => "settings.json",
-        "opencode" => "opencode.json",
+    // opencode_oh_my is a virtual config type — use opencode platform's dir
+    let (real_platform_id, config_file) = match platform_id {
+        "claude_code" => ("claude_code", "settings.json"),
+        "opencode" => ("opencode", "opencode.json"),
+        "opencode_oh_my" => ("opencode", "oh-my-opencode.json"),
         _ => return Err(AppError::Config(format!("Unknown config file for platform: {}", platform_id))),
     };
+    let platform = config.platforms.get(real_platform_id)
+        .ok_or_else(|| AppError::NotFound(format!("Platform not found: {}", real_platform_id)))?;
     Ok(platform::expand_tilde(&platform.user_config_dir).join(config_file))
 }
 
