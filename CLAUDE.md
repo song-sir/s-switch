@@ -38,6 +38,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
 | `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`sub_path_from_rel`、`expand_tilde`） |
+| `config_profile.rs` | Config profile 文件读写、meta 管理、profile 切换（apply）逻辑 |
 | `db.rs` | SQLite 迁移定义（4 张表 + migration v2） |
 | `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, InstallStatus, ProjectRef 等 |
 | `error.rs` | 统一错误类型 AppError |
@@ -60,9 +61,15 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `components/project/ProjectResourceCard.tsx` | 项目资源卡片（ResourceCard 风格 + PlatformIcon 安装控制） |
+| `components/config/ConfigPanel.tsx` | Config Tab 主组件，profile 列表 + 编辑器编排 |
+| `components/config/ProfileList.tsx` | Profile 列表组件（选择、新建） |
+| `components/config/ConfigEditor.tsx` | 配置编辑器（header + ModelForm + ApiForm + JSON editor + save） |
+| `components/config/ModelForm.tsx` | 模型配置表单（6 个字段） |
+| `components/config/ApiForm.tsx` | API 配置表单（key 选择器 + 值 + base URL） |
 | `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
+| `hooks/useConfigProfiles.ts` | TanStack Query hooks（init, list, get, save, delete, apply） |
 | `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`） |
 | `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category 等） |
 | `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`） |
@@ -230,6 +237,18 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 已安装排序 + 懒加载 | 同 ProjectPage：已安装排前，折叠时不查询安装状态 |
 | 单平台安装按钮 | 每个资源只显示当前平台的安装图标（非多平台图标） |
 | Zustand 展开状态 | `platformExpandedCategories` 按 `platformId:category` 格式存储，各平台独立 |
+
+### v0.5.0 配置文件管理 — 已完成 (2026-04-09)
+
+| 功能 | 说明 |
+|------|------|
+| Config Tab | PlatformPage 新增 Resources / Config 双 Tab |
+| Profile 管理 | 多配置 profile（新建、复制、删除、切换），文件存储在 `~/.s-switch/configs/{platform}/` |
+| 首次检测 | 进入 Config Tab 时自动检测并导入现有 settings.json 为 default profile |
+| Model/API 表单 | 6 个模型字段 + API Key（AUTH_TOKEN/API_KEY 可选）+ Base URL，自由文本输入 |
+| JSON 编辑器 | 显示完整 settings.json，与表单双向同步 |
+| Apply 自动保存 | 切换 profile 前自动将当前 live config 保存到当前活跃 profile |
+| 本版范围 | 仅 Claude Code，OpenCode 后续扩展 |
 
 ### 待实现功能（路线图）
 
