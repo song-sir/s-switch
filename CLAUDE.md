@@ -135,58 +135,83 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 - **子文件 rule 安装**：通过 `sub_path_from_rel` 保留父目录路径，如 `"rules/common/security.md"` → target `~/.claude/rules/common/security.md`
 - **详情页查找**：`ResourceDetailPage` 同时搜索顶层 resources 和 `children` 数组，确保子文件也能打开详情页
 
-## 配置 Profile 管理（v0.5.0）
+## 配置 Profile 管理（v0.5.0 + v0.5.1）
 
-管理平台配置文件（如 Claude Code 的 `~/.claude/settings.json`）的多 profile 切换。**不是软链接，而是直接覆盖源文件**。
+管理平台配置文件的多 profile 切换。**不是软链接，而是直接覆盖源文件**。
+
+### 支持的配置文件
+
+| config_type (后端参数) | 配置文件 | live 路径 | 所属平台 |
+|---|---|---|---|
+| `claude_code` | `settings.json` | `~/.claude/settings.json` | Claude Code |
+| `opencode` | `opencode.json` | `~/.config/opencode/opencode.json` | OpenCode |
+| `opencode_oh_my` | `oh-my-openagent.json` | `~/.config/opencode/oh-my-openagent.json` | OpenCode (oh-my-openagent 插件) |
+
+`opencode_oh_my` 是虚拟 config_type，不是真正的 platform。`live_config_path()` 对其特殊处理，使用 `opencode` 平台的 `user_config_dir`。
 
 ### 存储结构
 
 ```
 ~/.s-switch/configs/
-  claude_code/                  # 按平台 ID 分目录
+  claude_code/                  # settings.json profiles
     meta.json                   # { "active_profile": "default", "config_file": "settings.json", "config_path": "~/.claude/settings.json" }
     default.json                # profile 文件 = 完整的 settings.json 内容
     minimal.json
+  opencode/                     # opencode.json profiles
+    meta.json
+    default.json
+  opencode_oh_my/               # oh-my-openagent.json profiles
+    meta.json
+    default.json
 ```
 
 ### 核心流程
 
-**首次检测**（进入 Config Tab 时 `init_config_profiles`）：
-1. 创建 `~/.s-switch/configs/claude_code/` 目录
-2. 如 `meta.json` 不存在：检测 `~/.claude/settings.json`，存在则复制为 `default.json`，不存在则创建空 `{}`
-3. 写入 `meta.json`
+**Init（进入 Config Tab 时 `init_config_profiles`）**：
+1. 创建 `~/.s-switch/configs/{config_type}/` 目录
+2. 如 `meta.json` 不存在：检测 live 文件，存在则复制为 `default.json`，不存在则创建空 `{}`，写入 `meta.json`
+3. 如 `meta.json` 已存在：**同步 live 文件到 active profile**（将 live 文件当前内容覆盖写入 active profile 文件，确保外部修改被反映）
 
 **切换 profile**（`apply_config_profile`）：
-1. 读取当前 `~/.claude/settings.json` → 自动保存到当前活跃 profile 文件（防丢失外部修改）
-2. 读取目标 profile 文件 → 覆盖写入 `~/.claude/settings.json`
+1. 读取当前 live 文件 → 自动保存到当前活跃 profile 文件（防丢失外部修改）
+2. 读取目标 profile 文件 → 覆盖写入 live 文件
 3. 更新 `meta.json` 的 `active_profile`
 
 **保存 profile**（`save_config_profile`）：
 1. 验证 JSON 格式 → 写入 profile 文件
-2. 如果是活跃 profile，同时写入 `~/.claude/settings.json`
+2. 如果是活跃 profile，同时写入 live 文件
 
 ### UI 设计
 
-PlatformPage 通过 Tab 切换（Resources / Config），Config tab 包含：
-- **左侧 Profile 列表**（170px）：活跃=绿色边框+圆点，选中编辑=蓝色边框，底部 +New
-- **右侧 Config 编辑器**：
-  - Header：profile 名 + 状态 + Apply/Duplicate/Delete 按钮
-  - **Model Settings 表单**：6 个模型字段（ANTHROPIC_MODEL, SMALL_FAST_MODEL, REASONING_MODEL, DEFAULT_HAIKU/SONNET/OPUS_MODEL），自由文本输入
-  - **API Settings 表单**：API Key 字段名下拉（ANTHROPIC_AUTH_TOKEN 默认 / ANTHROPIC_API_KEY）+ 密码输入 + Show/Hide + ANTHROPIC_BASE_URL
-  - **settings.json 编辑器**：显示完整 JSON，与表单**双向同步**（Form→JSON + JSON→Form）
-  - Save Profile 按钮
+**ConfigPanel 根据 platformId 分发**：
+- `claude_code` → 直接渲染 ProfileList + ConfigEditor（无 sub-tab）
+- `opencode` → 渲染 sub-tab bar（"OpenCode Config" / "oh-my-openagent"），各自独立的 ProfileList + 编辑器
 
-### Form ↔ JSON 双向同步
+**Claude Code ConfigEditor**（`ConfigEditor.tsx`）：
+- Model Settings 表单：6 个 `env.ANTHROPIC_*` 字段
+- API Settings 表单：AUTH_TOKEN/API_KEY 选择 + 密码输入 + Base URL
+- settings.json 编辑器，Form ↔ JSON 双向同步
 
-- 表单字段映射到 `env.*`（如 ANTHROPIC_MODEL → `env.ANTHROPIC_MODEL`）
-- 表单修改 → 实时更新 JSON 中对应的 `env` 字段
-- JSON 中编辑 `env.ANTHROPIC_*` → 表单同步更新
-- 空字段不写入 env；非表单字段（permissions 等）仅通过 JSON 编辑器编辑
-- 切换 API Key 字段名时，旧 key 移除、新 key 写入
+**OpenCode ConfigEditor**（`OpenCodeConfigEditor.tsx`）：
+- Model Settings 表单：`model` + `small_model`
+- Providers 区域：动态 provider 卡片（可折叠），每个含：
+  - Connection：name / npm / baseURL / apiKey（show/hide）
+  - Models 列表：每个 model 可编辑 ID / Name / Context limit / Output limit
+  - Provider ID 和 Model ID 可编辑（onBlur 触发 rename = 删旧 key + 建新 key）
+  - 支持增删 Provider 和 Model
+- opencode.json 编辑器，Form ↔ JSON 双向同步，非表单字段（plugin, mcp, permission 等）保持不变
+
+**oh-my-openagent Editor**（`OhMyOpenCodeEditor.tsx`）：
+- Agents 区域：动态行列表，每行 = Agent Name (editable) + Model (editable) + Remove
+- Categories 区域：同上
+- Agent/Category name 可增删改（name 是 JSON object key）
+- oh-my-openagent.json 编辑器，Form ↔ JSON 双向同步，`$schema` 等字段保持不变
+
+**JSON 无效处理**：当 profile 内容是无效 JSON 时，JSON editor 显示原始内容 + "Invalid JSON" 错误提示，表单为空，用户可在编辑器中修复语法错误后保存。
 
 ### 当前范围
 
-仅支持 Claude Code（`settings.json`）和 OpenCode（`opencode.json` + `oh-my-openagent.json`）。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
+支持 Claude Code（`settings.json`）和 OpenCode（`opencode.json` + `oh-my-openagent.json`）。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
 
 ## UX 细节
 
@@ -309,11 +334,13 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 
 | 功能 | 说明 |
 |------|------|
-| OpenCode Config Sub-tabs | Config Tab 内双 sub-tab：OpenCode Config / oh-my-openagent |
+| OpenCode Config Sub-tabs | Config Tab 内双 sub-tab：OpenCode Config / oh-my-openagent，各自独立 profile |
 | opencode.json Profile 管理 | model/small_model 表单 + 动态 Provider 卡片（可折叠，含 name/npm/baseURL/apiKey + 可增删改 Models）+ JSON 编辑器 |
 | oh-my-openagent.json Profile 管理 | 动态 Agents + Categories 列表（key 可增删改）+ JSON 编辑器 |
 | 后端 config_type 扩展 | `opencode_oh_my` 虚拟 config_type，复用 opencode 平台的 user_config_dir |
 | Form ↔ JSON 双向同步 | 两个编辑器均支持表单和 JSON 编辑器双向同步 |
+| Init 同步 live config | `init_profiles` 每次都将 live 文件同步到 active profile，确保外部修改被反映 |
+| 无效 JSON 处理 | profile 含无效 JSON 时，JSON editor 显示原始内容 + 错误提示，不静默显示空对象 |
 
 ### 待实现功能（路线图）
 
@@ -354,6 +381,8 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | `docs/superpowers/plans/2026-04-03-platform-management.md` | v0.4.0 平台管理实现计划 |
 | `docs/superpowers/specs/2026-04-09-config-profile-management-design.md` | v0.5.0 配置 profile 管理设计 spec |
 | `docs/superpowers/plans/2026-04-09-config-profile-management.md` | v0.5.0 配置 profile 管理实现计划 |
+| `docs/superpowers/specs/2026-04-09-opencode-config-management-design.md` | v0.5.1 OpenCode 配置管理设计 spec |
+| `docs/superpowers/plans/2026-04-09-opencode-config-management.md` | v0.5.1 OpenCode 配置管理实现计划 |
 
 ## 踩坑记录与修复原则
 
@@ -365,3 +394,5 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 4. **一次修不好就停下来查数据**：如果用户报告同一个问题第二次，说明之前的修复是无效的。此时必须停止猜测，直接查运行时数据。
 5. **参考现有实现**：项目里有 cc-switch 作为参考实现，应该第一时间看它怎么做（图标样式、toggle 逻辑），而不是自己从头写。
 6. **React hooks 规则**：所有 hooks 调用必须在组件顶层、条件返回（early return）之前。v0.5.0 曾因 `useAppStore` 放在 guard clause 之后导致整个应用白屏崩溃。
+7. **配置 profile 的 live 同步**：用户可能在 S-Switch 外部直接编辑 live 配置文件（如 `settings.json`、`opencode.json`）。`init_profiles` 必须在每次进入 Config Tab 时将 live 文件同步到 active profile，否则会显示过期的 stale 数据。v0.5.1 修复了此问题。
+8. **配置文件可能含无效 JSON**：用户手动编辑的配置文件可能有语法错误。前端 `parseContent` 的 catch 分支不能将 jsonText 设为 `{}`（会丢失原始内容），必须保留原始文本让用户在 JSON editor 中修复。
