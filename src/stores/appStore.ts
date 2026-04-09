@@ -17,6 +17,9 @@ interface AppState {
   // Track which categories are expanded on platform pages (key: "platformId:category")
   platformExpandedCategories: Set<string>;
   togglePlatformCategory: (key: string) => void;
+  // Track which tab is active on platform pages (key: platformId, value: "resources" | "config")
+  platformActiveTab: Record<string, "resources" | "config">;
+  setPlatformActiveTab: (platformId: string, tab: "resources" | "config") => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -50,4 +53,9 @@ export const useAppStore = create<AppState>((set) => ({
       else next.add(key);
       return { platformExpandedCategories: next };
     }),
+  platformActiveTab: {},
+  setPlatformActiveTab: (platformId, tab) =>
+    set((state) => ({
+      platformActiveTab: { ...state.platformActiveTab, [platformId]: tab },
+    })),
 }));
