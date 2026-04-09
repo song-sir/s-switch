@@ -38,7 +38,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
 | `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`sub_path_from_rel`、`expand_tilde`） |
-| `config_profile.rs` | Config profile 文件读写、meta 管理、profile 切换（apply）逻辑 |
+| `config_profile.rs` | Config profile 文件读写、meta 管理、profile 切换（apply）逻辑。`live_config_path()` 支持 claude_code/opencode/opencode_oh_my 三种 config_type |
 | `db.rs` | SQLite 迁移定义（4 张表 + migration v2） |
 | `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, InstallStatus, ProjectRef, ConfigProfile, ConfigMeta 等 |
 | `error.rs` | 统一错误类型 AppError |
@@ -61,7 +61,9 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `components/project/ProjectResourceCard.tsx` | 项目资源卡片（ResourceCard 风格 + PlatformIcon 安装控制） |
-| `components/config/ConfigPanel.tsx` | Config Tab 主组件，profile 列表 + 编辑器编排 |
+| `components/config/ConfigPanel.tsx` | Config Tab 主组件，根据 platformId 分发：Claude Code 直接渲染 ConfigEditor；OpenCode 渲染 sub-tab + OpenCodeConfigEditor/OhMyOpenCodeEditor |
+| `components/config/OpenCodeConfigEditor.tsx` | OpenCode opencode.json 编辑器（model 表单 + 动态 Provider 卡片 + JSON） |
+| `components/config/OhMyOpenCodeEditor.tsx` | oh-my-opencode.json 编辑器（动态 Agents/Categories + JSON） |
 | `components/config/ProfileList.tsx` | Profile 列表组件（选择、新建） |
 | `components/config/ConfigEditor.tsx` | 配置编辑器（header + ModelForm + ApiForm + JSON editor + save） |
 | `components/config/ModelForm.tsx` | 模型配置表单（6 个字段） |
@@ -70,7 +72,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
 | `hooks/useConfigProfiles.ts` | TanStack Query hooks（init, list, get, save, delete, apply） |
-| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`、平台 Tab 状态 `platformActiveTab`） |
+| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`、平台 Tab 状态 `platformActiveTab`、OpenCode Config sub-tab 状态 `opencodeConfigSubTab`） |
 | `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category, ConfigProfile, ConfigMeta 等） |
 | `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled` 和 config profile 系列） |
 | `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目的 typed query wrappers） |
@@ -184,7 +186,7 @@ PlatformPage 通过 Tab 切换（Resources / Config），Config tab 包含：
 
 ### 当前范围
 
-仅支持 Claude Code（`settings.json`），OpenCode（`opencode.json`）后续扩展。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
+仅支持 Claude Code（`settings.json`）和 OpenCode（`opencode.json` + `oh-my-opencode.json`）。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
 
 ## UX 细节
 
@@ -303,10 +305,20 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | Apply 自动保存 | 切换 profile 前自动将当前 live config 保存到当前活跃 profile |
 | 本版范围 | 仅 Claude Code，OpenCode 后续扩展 |
 
+### v0.5.1 OpenCode 配置管理 — 已完成 (2026-04-09)
+
+| 功能 | 说明 |
+|------|------|
+| OpenCode Config Sub-tabs | Config Tab 内双 sub-tab：OpenCode Config / oh-my-opencode |
+| opencode.json Profile 管理 | model/small_model 表单 + 动态 Provider 卡片（可折叠，含 name/npm/baseURL/apiKey + 可增删改 Models）+ JSON 编辑器 |
+| oh-my-opencode.json Profile 管理 | 动态 Agents + Categories 列表（key 可增删改）+ JSON 编辑器 |
+| 后端 config_type 扩展 | `opencode_oh_my` 虚拟 config_type，复用 opencode 平台的 user_config_dir |
+| Form ↔ JSON 双向同步 | 两个编辑器均支持表单和 JSON 编辑器双向同步 |
+
 ### 待实现功能（路线图）
 
 **v0.5.x — 体验完善**
-- OpenCode 配置 profile 支持（`opencode.json`）
+- ~~OpenCode 配置 profile 支持~~ ✅ 已在 v0.5.1 实现
 - OpenCode 支持 rules
 - 项目置顶
 - ~~批量操作~~ ✅ 已在 v0.2.2 实现批量导入
