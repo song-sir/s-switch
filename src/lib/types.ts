@@ -75,3 +75,16 @@ export interface InstallStatus {
   symlink_path: string;
   installed: boolean;
 }
+
+export interface ConfigProfile {
+  name: string;
+  is_active: boolean;
+  content: string;
+  modified_at: number;
+}
+
+export interface ConfigMeta {
+  active_profile: string;
+  config_file: string;
+  config_path: string;
+}

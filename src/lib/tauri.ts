@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus } from "./types";
+import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus, ConfigProfile, ConfigMeta } from "./types";
 
 export const api = {
   scanCategory: (category: string) => invoke<Resource[]>("scan_category", { category }),
@@ -21,4 +21,19 @@ export const api = {
   verifyLinks: (installations: Installation[]) => invoke<HealthReport[]>("verify_links", { installations }),
   getSettings: () => invoke<AppConfig>("get_settings"),
   updateSettings: (newConfig: AppConfig) => invoke<void>("update_settings", { newConfig }),
+  // Config profile commands
+  initConfigProfiles: (platformId: string) =>
+    invoke<ConfigMeta>("init_config_profiles", { platformId }),
+  listConfigProfiles: (platformId: string) =>
+    invoke<ConfigProfile[]>("list_config_profiles", { platformId }),
+  getConfigProfile: (platformId: string, profileName: string) =>
+    invoke<ConfigProfile>("get_config_profile", { platformId, profileName }),
+  saveConfigProfile: (platformId: string, profileName: string, content: string) =>
+    invoke<void>("save_config_profile", { platformId, profileName, content }),
+  deleteConfigProfile: (platformId: string, profileName: string) =>
+    invoke<void>("delete_config_profile", { platformId, profileName }),
+  applyConfigProfile: (platformId: string, profileName: string) =>
+    invoke<void>("apply_config_profile", { platformId, profileName }),
+  getConfigMeta: (platformId: string) =>
+    invoke<ConfigMeta>("get_config_meta", { platformId }),
 };
