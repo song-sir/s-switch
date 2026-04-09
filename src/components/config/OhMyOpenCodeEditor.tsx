@@ -20,7 +20,7 @@ interface FormState {
   categories: EntryRow[];
 }
 
-function parseContent(content: string): { obj: Record<string, unknown>; form: FormState } {
+function parseContent(content: string): { obj: Record<string, unknown>; form: FormState; valid: boolean } {
   try {
     const obj = JSON.parse(content) as Record<string, unknown>;
     const agentsObj = (obj.agents || {}) as Record<string, { model?: string }>;
@@ -31,9 +31,10 @@ function parseContent(content: string): { obj: Record<string, unknown>; form: Fo
         agents: Object.entries(agentsObj).map(([name, v]) => ({ name, model: v?.model ?? "" })),
         categories: Object.entries(categoriesObj).map(([name, v]) => ({ name, model: v?.model ?? "" })),
       },
+      valid: true,
     };
   } catch {
-    return { obj: {}, form: { agents: [], categories: [] } };
+    return { obj: {}, form: { agents: [], categories: [] }, valid: false };
   }
 }
 
@@ -239,8 +240,10 @@ export function OhMyOpenCodeEditor({
   const parsed = parseContent(profile.content);
 
   const [form, setForm] = useState<FormState>(parsed.form);
-  const [jsonText, setJsonText] = useState(() => JSON.stringify(parsed.obj, null, 2));
-  const [jsonError, setJsonError] = useState("");
+  const [jsonText, setJsonText] = useState(() =>
+    parsed.valid ? JSON.stringify(parsed.obj, null, 2) : profile.content,
+  );
+  const [jsonError, setJsonError] = useState(parsed.valid ? "" : "Invalid JSON");
   const [showDuplicateInput, setShowDuplicateInput] = useState(false);
   const [duplicateName, setDuplicateName] = useState("");
 
@@ -248,8 +251,8 @@ export function OhMyOpenCodeEditor({
   useEffect(() => {
     const p = parseContent(profile.content);
     setForm(p.form);
-    setJsonText(JSON.stringify(p.obj, null, 2));
-    setJsonError("");
+    setJsonText(p.valid ? JSON.stringify(p.obj, null, 2) : profile.content);
+    setJsonError(p.valid ? "" : "Invalid JSON");
     setShowDuplicateInput(false);
     setDuplicateName("");
   }, [profile.name, profile.content]);
