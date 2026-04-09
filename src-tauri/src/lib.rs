@@ -1,4 +1,5 @@
 mod commands;
+mod config_profile;
 mod db;
 mod error;
 mod models;

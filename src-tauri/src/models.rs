@@ -101,3 +101,18 @@ pub struct InstallStatus {
     pub symlink_path: String,
     pub installed: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfigProfile {
+    pub name: String,
+    pub is_active: bool,
+    pub content: String,
+    pub modified_at: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfigMeta {
+    pub active_profile: String,
+    pub config_file: String,
+    pub config_path: String,
+}
