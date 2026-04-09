@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Header } from "../components/layout/Header";
 import { PlatformIcon } from "../components/resource/PlatformIcon";
+import { ConfigPanel } from "../components/config/ConfigPanel";
 import { useAppStore } from "../stores/appStore";
 import { useResources } from "../hooks/useResources";
 import {
@@ -39,6 +40,9 @@ export function PlatformPage() {
     );
   }
 
+  const activeTab = useAppStore((s) => s.platformActiveTab[platform.id] || "resources");
+  const setActiveTab = useAppStore((s) => s.setPlatformActiveTab);
+
   const supportedCategories = CATEGORIES.filter(
     (cat) => platformConfig.mappings[cat.key] !== undefined,
   );
@@ -52,13 +56,41 @@ export function PlatformPage() {
         configDir={platformConfig.user_config_dir}
         mappings={platformConfig.mappings}
       />
-      <div className="mt-6">
+
+      {/* Tab bar */}
+      <div className="flex border-b-2 border-gray-200 mt-6 mb-4">
+        <button
+          onClick={() => setActiveTab(platform.id, "resources")}
+          className={`px-4 py-2 text-sm font-medium -mb-[2px] ${
+            activeTab === "resources"
+              ? "border-b-2 border-blue-500 text-blue-600"
+              : "text-gray-400 hover:text-gray-600"
+          }`}
+        >
+          Resources
+        </button>
+        <button
+          onClick={() => setActiveTab(platform.id, "config")}
+          className={`px-4 py-2 text-sm font-medium -mb-[2px] ${
+            activeTab === "config"
+              ? "border-b-2 border-blue-500 text-blue-600"
+              : "text-gray-400 hover:text-gray-600"
+          }`}
+        >
+          Config
+        </button>
+      </div>
+
+      {/* Tab content */}
+      {activeTab === "resources" ? (
         <PlatformAccordion
           platformId={platform.id}
           platform={platform}
           categories={supportedCategories}
         />
-      </div>
+      ) : (
+        <ConfigPanel platformId={platform.id} />
+      )}
     </div>
   );
 }
