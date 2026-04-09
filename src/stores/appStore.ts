@@ -20,6 +20,8 @@ interface AppState {
   // Track which tab is active on platform pages (key: platformId, value: "resources" | "config")
   platformActiveTab: Record<string, "resources" | "config">;
   setPlatformActiveTab: (platformId: string, tab: "resources" | "config") => void;
+  opencodeConfigSubTab: "opencode" | "opencode_oh_my";
+  setOpencodeConfigSubTab: (tab: "opencode" | "opencode_oh_my") => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -58,4 +60,6 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({
       platformActiveTab: { ...state.platformActiveTab, [platformId]: tab },
     })),
+  opencodeConfigSubTab: "opencode",
+  setOpencodeConfigSubTab: (tab) => set({ opencodeConfigSubTab: tab }),
 }));
