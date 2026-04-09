@@ -27,6 +27,8 @@ export function PlatformPage() {
     queryKey: ["settings"],
     queryFn: api.getSettings,
   });
+  const activeTab = useAppStore((s) => s.platformActiveTab[platformId || ""] || "resources");
+  const setActiveTab = useAppStore((s) => s.setPlatformActiveTab);
 
   const platform = platforms.find((p) => p.id === platformId);
   const platformConfig = platformId ? settings?.platforms[platformId] : undefined;
@@ -39,9 +41,6 @@ export function PlatformPage() {
       </div>
     );
   }
-
-  const activeTab = useAppStore((s) => s.platformActiveTab[platform.id] || "resources");
-  const setActiveTab = useAppStore((s) => s.setPlatformActiveTab);
 
   const supportedCategories = CATEGORIES.filter(
     (cat) => platformConfig.mappings[cat.key] !== undefined,

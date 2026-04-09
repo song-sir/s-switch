@@ -34,13 +34,13 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 |------|------|
 | `lib.rs` | Tauri 入口，加载配置，注册插件和所有 commands |
 | `main.rs` | 调用 `lib.rs` 的 `run()` |
-| `commands.rs` | 所有 `#[tauri::command]` 函数（14 个），使用 `AppState` 管理共享配置 |
+| `commands.rs` | 所有 `#[tauri::command]` 函数（21 个：14 个资源管理 + 7 个配置 profile），使用 `AppState` 管理共享配置 |
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
 | `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`sub_path_from_rel`、`expand_tilde`） |
 | `config_profile.rs` | Config profile 文件读写、meta 管理、profile 切换（apply）逻辑 |
 | `db.rs` | SQLite 迁移定义（4 张表 + migration v2） |
-| `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, InstallStatus, ProjectRef 等 |
+| `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, InstallStatus, ProjectRef, ConfigProfile, ConfigMeta 等 |
 | `error.rs` | 统一错误类型 AppError |
 
 ### 前端文件 (`src/`)
@@ -51,7 +51,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新，导入入口） |
 | `pages/ResourceDetailPage.tsx` | 资源详情页（frontmatter 展示 + 图标式安装/卸载管理，支持顶层资源和 children 子文件） |
 | `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + project scope 安装/卸载） |
-| `pages/PlatformPage.tsx` | 平台管理页（信息卡 + 资源手风琴 + user scope 安装/卸载，仅显示平台支持的分类） |
+| `pages/PlatformPage.tsx` | 平台管理页（信息卡 + Resources/Config 双 Tab，Resources tab: 资源手风琴 + user scope 安装/卸载；Config tab: 多 profile 配置管理） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
 | `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 智能体/平台列表 + 项目列表 + 设置） |
 | `components/layout/Header.tsx` | 页面头部（标题 + 带旋转动画的 SVG 刷新按钮 + 操作按钮插槽） |
@@ -70,16 +70,16 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
 | `hooks/useConfigProfiles.ts` | TanStack Query hooks（init, list, get, save, delete, apply） |
-| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`） |
-| `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category 等） |
-| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`） |
+| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`、平台 Tab 状态 `platformActiveTab`） |
+| `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category, ConfigProfile, ConfigMeta 等） |
+| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled` 和 config profile 系列） |
 | `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目的 typed query wrappers） |
 | `icons/extracted/` | 平台 SVG 图标集（claude.svg, opencode-logo-light.svg 等） |
 
 ## 资源仓库
 
 - 默认路径: `~/.s-switch/`
-- 目录结构: `skills/`, `agents/`, `rules/`, `commands/`
+- 目录结构: `skills/`, `agents/`, `rules/`, `commands/`, `configs/`（配置 profile 存储）
 - 配置文件: `~/.s-switch/config.json`（启动时自动与 `default_config()` 合并，修正过期路径和补充缺失 mappings）
 - 数据库: SQLite `s-switch.db`（通过 tauri-plugin-sql 管理，存在 `~/Library/Application Support/com.s-switch.app/`）
 
@@ -132,6 +132,59 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 - **目录 rule 安装**：如果目标已存在为普通目录（含其他软链接），先调用 `clean_dir_for_symlink` 清理目录内所有软链接后删除空目录，再创建目录软链接
 - **子文件 rule 安装**：通过 `sub_path_from_rel` 保留父目录路径，如 `"rules/common/security.md"` → target `~/.claude/rules/common/security.md`
 - **详情页查找**：`ResourceDetailPage` 同时搜索顶层 resources 和 `children` 数组，确保子文件也能打开详情页
+
+## 配置 Profile 管理（v0.5.0）
+
+管理平台配置文件（如 Claude Code 的 `~/.claude/settings.json`）的多 profile 切换。**不是软链接，而是直接覆盖源文件**。
+
+### 存储结构
+
+```
+~/.s-switch/configs/
+  claude_code/                  # 按平台 ID 分目录
+    meta.json                   # { "active_profile": "default", "config_file": "settings.json", "config_path": "~/.claude/settings.json" }
+    default.json                # profile 文件 = 完整的 settings.json 内容
+    minimal.json
+```
+
+### 核心流程
+
+**首次检测**（进入 Config Tab 时 `init_config_profiles`）：
+1. 创建 `~/.s-switch/configs/claude_code/` 目录
+2. 如 `meta.json` 不存在：检测 `~/.claude/settings.json`，存在则复制为 `default.json`，不存在则创建空 `{}`
+3. 写入 `meta.json`
+
+**切换 profile**（`apply_config_profile`）：
+1. 读取当前 `~/.claude/settings.json` → 自动保存到当前活跃 profile 文件（防丢失外部修改）
+2. 读取目标 profile 文件 → 覆盖写入 `~/.claude/settings.json`
+3. 更新 `meta.json` 的 `active_profile`
+
+**保存 profile**（`save_config_profile`）：
+1. 验证 JSON 格式 → 写入 profile 文件
+2. 如果是活跃 profile，同时写入 `~/.claude/settings.json`
+
+### UI 设计
+
+PlatformPage 通过 Tab 切换（Resources / Config），Config tab 包含：
+- **左侧 Profile 列表**（170px）：活跃=绿色边框+圆点，选中编辑=蓝色边框，底部 +New
+- **右侧 Config 编辑器**：
+  - Header：profile 名 + 状态 + Apply/Duplicate/Delete 按钮
+  - **Model Settings 表单**：6 个模型字段（ANTHROPIC_MODEL, SMALL_FAST_MODEL, REASONING_MODEL, DEFAULT_HAIKU/SONNET/OPUS_MODEL），自由文本输入
+  - **API Settings 表单**：API Key 字段名下拉（ANTHROPIC_AUTH_TOKEN 默认 / ANTHROPIC_API_KEY）+ 密码输入 + Show/Hide + ANTHROPIC_BASE_URL
+  - **settings.json 编辑器**：显示完整 JSON，与表单**双向同步**（Form→JSON + JSON→Form）
+  - Save Profile 按钮
+
+### Form ↔ JSON 双向同步
+
+- 表单字段映射到 `env.*`（如 ANTHROPIC_MODEL → `env.ANTHROPIC_MODEL`）
+- 表单修改 → 实时更新 JSON 中对应的 `env` 字段
+- JSON 中编辑 `env.ANTHROPIC_*` → 表单同步更新
+- 空字段不写入 env；非表单字段（permissions 等）仅通过 JSON 编辑器编辑
+- 切换 API Key 字段名时，旧 key 移除、新 key 写入
+
+### 当前范围
+
+仅支持 Claude Code（`settings.json`），OpenCode（`opencode.json`）后续扩展。平台配置文件路径在 `config_profile.rs` 的 `live_config_path()` 中硬编码。
 
 ## UX 细节
 
@@ -252,7 +305,8 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 
 ### 待实现功能（路线图）
 
-**v0.4.x — 体验完善**
+**v0.5.x — 体验完善**
+- OpenCode 配置 profile 支持（`opencode.json`）
 - OpenCode 支持 rules
 - 项目置顶
 - ~~批量操作~~ ✅ 已在 v0.2.2 实现批量导入
@@ -262,6 +316,7 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 **v0.5 — 多平台 & MCP**
 - Codex CLI / Gemini CLI 平台支持
 - ~~智能体管理~~ ✅ 已在 v0.4.0 实现
+- ~~配置文件管理~~ ✅ 已在 v0.5.0 实现（Claude Code）
 - MCP Server 管理
 - GitHub URL 一键导入
 - 系统托盘、国际化
@@ -285,6 +340,8 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | `docs/superpowers/plans/2026-03-31-s-switch-mvp.md` | MVP 实现计划 |
 | `docs/superpowers/plans/2026-04-01-s-switch-v0.2.md` | v0.2 实现计划 |
 | `docs/superpowers/plans/2026-04-03-platform-management.md` | v0.4.0 平台管理实现计划 |
+| `docs/superpowers/specs/2026-04-09-config-profile-management-design.md` | v0.5.0 配置 profile 管理设计 spec |
+| `docs/superpowers/plans/2026-04-09-config-profile-management.md` | v0.5.0 配置 profile 管理实现计划 |
 
 ## 踩坑记录与修复原则
 
@@ -295,3 +352,4 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 3. **Source of truth 选择**：文件系统操作（软链接）的状态应该通过文件系统检测，不要用数据库做中间层。数据库适合存业务数据（项目列表），不适合做"缓存文件系统状态"。
 4. **一次修不好就停下来查数据**：如果用户报告同一个问题第二次，说明之前的修复是无效的。此时必须停止猜测，直接查运行时数据。
 5. **参考现有实现**：项目里有 cc-switch 作为参考实现，应该第一时间看它怎么做（图标样式、toggle 逻辑），而不是自己从头写。
+6. **React hooks 规则**：所有 hooks 调用必须在组件顶层、条件返回（early return）之前。v0.5.0 曾因 `useAppStore` 放在 guard clause 之后导致整个应用白屏崩溃。
