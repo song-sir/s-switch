@@ -86,10 +86,18 @@ pub fn load_config() -> Result<AppConfig, AppError> {
 }
 
 pub fn save_config(config: &AppConfig) -> Result<(), AppError> {
-    let repo_path = expand_tilde(&config.repo_path);
-    let config_path = repo_path.join("config.json");
+    // Always save to the canonical location (~/.s-switch/config.json)
+    // because load_config() always reads from there on startup.
+    let canonical_path = expand_tilde("~/.s-switch");
+    fs::create_dir_all(&canonical_path)?;
     let json = serde_json::to_string_pretty(config)?;
-    fs::write(&config_path, json)?;
+    fs::write(canonical_path.join("config.json"), &json)?;
+
+    // If repo_path differs, also ensure the new repo directory exists
+    let repo_path = expand_tilde(&config.repo_path);
+    if repo_path != canonical_path {
+        ensure_repo_dirs(config)?;
+    }
     Ok(())
 }
 

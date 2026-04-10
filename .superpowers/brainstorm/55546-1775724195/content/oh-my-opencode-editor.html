@@ -1,0 +1,146 @@
+<h2>oh-my-opencode Config Editor</h2>
+<p class="subtitle">Manages per-agent and per-category model overrides. How should this editor look?</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Two-Section Form: Agents + Categories</h3>
+      <p>All 9 agents and 8 categories shown as labeled input fields, grouped in two collapsible sections. Simple and direct.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">oh-my-opencode Editor</div>
+        <div class="mockup-body" style="padding:16px;max-width:600px">
+          <div style="font-weight:600;margin-bottom:14px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+
+          <!-- Agents section -->
+          <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+            <div style="padding:8px 14px;background:#f9fafb;font-size:13px;font-weight:500;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+              <span>&#9660; Agents</span>
+              <span style="font-size:10px;color:#9ca3af">9 agents</span>
+            </div>
+            <div style="padding:12px 14px">
+              <div style="display:grid;grid-template-columns:130px 1fr;gap:6px;align-items:center;font-size:11px">
+                <span style="color:#6b7280">hephaestus</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280">oracle</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280">librarian</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280">explore</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280;font-style:italic">... 5 more</span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categories section -->
+          <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+            <div style="padding:8px 14px;background:#f9fafb;font-size:13px;font-weight:500;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+              <span>&#9660; Categories</span>
+              <span style="font-size:10px;color:#9ca3af">8 categories</span>
+            </div>
+            <div style="padding:12px 14px">
+              <div style="display:grid;grid-template-columns:130px 1fr;gap:6px;align-items:center;font-size:11px">
+                <span style="color:#6b7280">visual-engineering</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280">ultrabrain</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280">deep</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280;font-style:italic">... 5 more</span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- JSON Editor -->
+          <div style="margin-top:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span style="font-size:13px;font-weight:500">oh-my-opencode.json</span>
+              <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+            </div>
+            <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:60px">
+              { "agents": { "hephaestus": { "model": "..." }, ... },<br>
+              &nbsp;&nbsp;"categories": { "deep": { "model": "..." }, ... } }
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;justify-content:flex-end">
+            <button style="padding:6px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer">Save Profile</button>
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>Simple, all fields visible</li><li>Agent/category names are fixed by oh-my-opencode schema</li><li>Easy form ↔ JSON sync (flat mapping)</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>17 fields total, can feel long</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Bulk Set + Individual Override</h3>
+      <p>A "Set All" field at the top for quickly assigning the same model to everything. Then individual fields below for overrides. Most common use case: set all to one model.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">oh-my-opencode Editor</div>
+        <div class="mockup-body" style="padding:16px;max-width:600px">
+          <div style="font-weight:600;margin-bottom:14px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+
+          <!-- Bulk set -->
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 14px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <span style="font-size:12px;font-weight:500;color:#1e40af">Quick Set All</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input style="flex:1;padding:5px 8px;border:1px solid #93c5fd;border-radius:4px;font-size:12px" value="newapi/MiniMax-M2.5" readonly placeholder="provider/model-id">
+              <button style="padding:5px 12px;background:#3b82f6;color:white;border:none;border-radius:4px;font-size:11px;cursor:pointer;white-space:nowrap">Apply to All</button>
+            </div>
+          </div>
+
+          <!-- Agents -->
+          <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+            <div style="padding:8px 14px;background:#f9fafb;font-size:13px;font-weight:500;border-bottom:1px solid #e5e7eb">&#9660; Agents</div>
+            <div style="padding:12px 14px">
+              <div style="display:grid;grid-template-columns:130px 1fr;gap:6px;align-items:center;font-size:11px">
+                <span style="color:#6b7280">hephaestus</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280">oracle</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280;font-style:italic">... 7 more</span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categories -->
+          <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:14px;overflow:hidden">
+            <div style="padding:8px 14px;background:#f9fafb;font-size:13px;font-weight:500;border-bottom:1px solid #e5e7eb">&#9660; Categories</div>
+            <div style="padding:12px 14px">
+              <div style="display:grid;grid-template-columns:130px 1fr;gap:6px;align-items:center;font-size:11px">
+                <span style="color:#6b7280">visual-engineering</span>
+                <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+                <span style="color:#6b7280;font-style:italic">... 7 more</span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- JSON + Save -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:13px;font-weight:500">oh-my-opencode.json</span>
+            <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+          </div>
+          <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:40px">{ "agents": {...}, "categories": {...} }</div>
+          <div style="margin-top:14px;display:flex;justify-content:flex-end">
+            <button style="padding:6px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer">Save Profile</button>
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>"Set All" covers the most common workflow</li><li>Individual overrides still available</li><li>Matches your current usage (all set to same model)</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Slightly more UI complexity</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>

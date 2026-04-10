@@ -6,6 +6,7 @@ export const api = {
   refreshCategory: (category: string) => invoke<Resource[]>("refresh_category", { category }),
   refreshAll: () => invoke<Resource[]>("refresh_all"),
   previewResource: (relPath: string) => invoke<string>("preview_resource", { relPath }),
+  saveResourceContent: (relPath: string, content: string) => invoke<void>("save_resource_content", { relPath, content }),
   deleteResource: (relPath: string) => invoke<void>("delete_resource", { relPath }),
   installResource: (params: {
     resourceName: string; resourceRelPath: string; resourceIsDir: boolean;

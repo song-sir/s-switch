@@ -22,6 +22,10 @@ interface AppState {
   setPlatformActiveTab: (platformId: string, tab: "resources" | "config") => void;
   opencodeConfigSubTab: "opencode" | "opencode_oh_my";
   setOpencodeConfigSubTab: (tab: "opencode" | "opencode_oh_my") => void;
+  // Toast notification
+  toast: { message: string; type: "success" | "error" } | null;
+  showToast: (message: string, type: "success" | "error") => void;
+  clearToast: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -62,4 +66,10 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   opencodeConfigSubTab: "opencode",
   setOpencodeConfigSubTab: (tab) => set({ opencodeConfigSubTab: tab }),
+  toast: null,
+  showToast: (message, type) => {
+    set({ toast: { message, type } });
+    setTimeout(() => set({ toast: null }), 3000);
+  },
+  clearToast: () => set({ toast: null }),
 }));

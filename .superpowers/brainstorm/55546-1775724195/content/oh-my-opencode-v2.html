@@ -1,0 +1,112 @@
+<h2>oh-my-opencode Editor: Dynamic Agents & Categories</h2>
+<p class="subtitle">Agent names and category names are editable, and rows can be added/removed.</p>
+
+<div class="mockup">
+  <div class="mockup-header">oh-my-opencode Editor — Dynamic Keys</div>
+  <div class="mockup-body" style="padding:20px;max-width:620px">
+    <div style="font-weight:600;margin-bottom:14px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+
+    <!-- Agents section -->
+    <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:12px;overflow:hidden">
+      <div style="padding:8px 14px;background:#f9fafb;font-size:13px;font-weight:500;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+        <span>&#9660; Agents</span>
+        <span style="font-size:10px;color:#9ca3af">9 agents</span>
+      </div>
+      <div style="padding:12px 14px">
+        <!-- Header -->
+        <div style="display:grid;grid-template-columns:130px 1fr 28px;gap:6px;align-items:center;font-size:10px;color:#9ca3af;margin-bottom:4px;padding:0 0 4px 0;border-bottom:1px solid #f3f4f6">
+          <span>Agent Name</span>
+          <span>Model</span>
+          <span></span>
+        </div>
+        <!-- Row 1 -->
+        <div style="display:grid;grid-template-columns:130px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="hephaestus" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- Row 2 -->
+        <div style="display:grid;grid-template-columns:130px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="oracle" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- Row 3 -->
+        <div style="display:grid;grid-template-columns:130px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="librarian" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- Row 4 -->
+        <div style="display:grid;grid-template-columns:130px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="explore" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- More rows hint -->
+        <div style="font-size:10px;color:#9ca3af;margin-bottom:6px;font-style:italic;padding-left:2px">... 5 more agents</div>
+        <!-- Add button -->
+        <button style="width:100%;padding:5px;border:1px dashed #d1d5db;border-radius:4px;background:none;color:#9ca3af;font-size:11px;cursor:pointer">+ Add Agent</button>
+      </div>
+    </div>
+
+    <!-- Categories section -->
+    <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:12px;overflow:hidden">
+      <div style="padding:8px 14px;background:#f9fafb;font-size:13px;font-weight:500;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+        <span>&#9660; Categories</span>
+        <span style="font-size:10px;color:#9ca3af">8 categories</span>
+      </div>
+      <div style="padding:12px 14px">
+        <!-- Header -->
+        <div style="display:grid;grid-template-columns:150px 1fr 28px;gap:6px;align-items:center;font-size:10px;color:#9ca3af;margin-bottom:4px;padding:0 0 4px 0;border-bottom:1px solid #f3f4f6">
+          <span>Category Name</span>
+          <span>Model</span>
+          <span></span>
+        </div>
+        <!-- Row 1 -->
+        <div style="display:grid;grid-template-columns:150px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="visual-engineering" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- Row 2 -->
+        <div style="display:grid;grid-template-columns:150px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="ultrabrain" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- Row 3 -->
+        <div style="display:grid;grid-template-columns:150px 1fr 28px;gap:6px;align-items:center;font-size:11px;margin-bottom:4px">
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box;font-weight:500" value="deep" readonly>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+          <button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;width:28px;text-align:center" title="Remove">&#10005;</button>
+        </div>
+        <!-- More hint -->
+        <div style="font-size:10px;color:#9ca3af;margin-bottom:6px;font-style:italic;padding-left:2px">... 5 more categories</div>
+        <!-- Add button -->
+        <button style="width:100%;padding:5px;border:1px dashed #d1d5db;border-radius:4px;background:none;color:#9ca3af;font-size:11px;cursor:pointer">+ Add Category</button>
+      </div>
+    </div>
+
+    <!-- JSON Editor -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:500">oh-my-opencode.json</span>
+        <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+      </div>
+      <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:60px">
+        {<br>
+        &nbsp;&nbsp;"agents": {<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"hephaestus": { "model": "newapi/MiniMax-M2.5" },<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"oracle": { "model": "newapi/MiniMax-M2.5" },<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;...<br>
+        &nbsp;&nbsp;},<br>
+        &nbsp;&nbsp;"categories": { ... }<br>
+        }
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;justify-content:flex-end">
+      <button style="padding:6px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer">Save Profile</button>
+    </div>
+  </div>
+</div>

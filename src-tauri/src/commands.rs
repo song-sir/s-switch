@@ -303,6 +303,23 @@ pub fn verify_links(installations: Vec<Installation>) -> Vec<HealthReport> {
 }
 
 #[tauri::command]
+pub fn save_resource_content(
+    state: State<'_, AppState>,
+    rel_path: String,
+    content: String,
+) -> Result<(), String> {
+    let config = state.config.lock().unwrap();
+    let full_path = platform::expand_tilde(&config.repo_path).join(&rel_path);
+    if !full_path.exists() {
+        return Err(format!("Resource file not found: {}", rel_path));
+    }
+    if full_path.is_dir() {
+        return Err("Cannot save content to a directory resource".to_string());
+    }
+    fs::write(&full_path, content).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Result<AppConfig, String> {
     let config = state.config.lock().unwrap();
     Ok(config.clone())

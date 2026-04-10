@@ -33,7 +33,19 @@
       "Bash(grep -r .opencode /Users/user/Downloads/workspace/usong/s-switch --include=*.rs --include=*.md --include=*.json)",
       "Bash(find /Users/user/Downloads/workspace/usong/s-switch/src -name *.svg -o -name *.png)",
       "Bash(git stash:*)",
-      "Bash(bash:*)"
+      "Bash(bash:*)",
+      "Bash(ls -la /Users/user/.config/opencode/*.json)",
+      "Bash(ls -la /Users/user/.config/opencode/*.toml)",
+      "Bash(ls -la /Users/user/.config/opencode/*.yaml)",
+      "WebFetch(domain:opencode.ai)",
+      "mcp__plugin_context7_context7__query-docs",
+      "Bash(python3:*)",
+      "Bash(ls:*)",
+      "Bash(md5 ~/.s-switch/configs/opencode/default.json)",
+      "Bash(md5 ~/.config/opencode/opencode.json)",
+      "Bash(md5 ~/.s-switch/configs/claude_code/default.json)",
+      "Bash(md5 ~/.claude/settings.json)",
+      "Bash(cargo check:*)"
     ]
   }
 }

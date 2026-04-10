@@ -31,6 +31,7 @@ pub fn run() {
             commands::refresh_category,
             commands::refresh_all,
             commands::preview_resource,
+            commands::save_resource_content,
             commands::delete_resource,
             commands::install_resource,
             commands::uninstall_resource,

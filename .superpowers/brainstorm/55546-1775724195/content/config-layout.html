@@ -1,0 +1,143 @@
+<h2>OpenCode Config Tab Layout</h2>
+<p class="subtitle">OpenCode needs to manage two config files: opencode.json + oh-my-opencode.json. How should they be organized?</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Dual Sub-tabs</h3>
+      <p>Config Tab splits into two sub-tabs: "OpenCode Config" and "oh-my-opencode". Each has its own independent profile list and editor.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">PlatformPage > Config Tab</div>
+        <div class="mockup-body" style="padding:16px">
+          <div style="display:flex;gap:8px;margin-bottom:16px">
+            <div style="padding:6px 16px;background:#3b82f6;color:white;border-radius:6px;font-size:13px;font-weight:600">OpenCode Config</div>
+            <div style="padding:6px 16px;background:#f3f4f6;border-radius:6px;font-size:13px;color:#6b7280">oh-my-opencode</div>
+          </div>
+          <div style="display:flex;gap:16px">
+            <div style="width:170px;flex-shrink:0">
+              <div style="padding:8px 12px;border:2px solid #22c55e;border-radius:6px;font-size:12px;margin-bottom:6px">
+                <span style="color:#22c55e">&#9679;</span> default
+              </div>
+              <div style="padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;margin-bottom:6px">minimal</div>
+              <div style="padding:8px 12px;border:1px dashed #d1d5db;border-radius:6px;font-size:12px;color:#9ca3af">+ New Profile</div>
+            </div>
+            <div style="flex:1;background:#f9fafb;border-radius:8px;padding:16px">
+              <div style="font-weight:600;margin-bottom:8px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+              <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-size:11px;font-family:monospace">
+                { "model": "anthropic/...",<br>
+                &nbsp;&nbsp;"provider": { ... } }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>Clean separation</li><li>Each file has its own profile lifecycle</li><li>Consistent with Claude Code's single-file pattern</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Need to switch tabs to manage both</li><li>Can't see the relationship between the two configs</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Single Profile, Two Sections</h3>
+      <p>One profile manages both files together. Editor has two collapsible sections. Apply overwrites both files atomically.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">PlatformPage > Config Tab</div>
+        <div class="mockup-body" style="padding:16px">
+          <div style="display:flex;gap:16px">
+            <div style="width:170px;flex-shrink:0">
+              <div style="padding:8px 12px;border:2px solid #22c55e;border-radius:6px;font-size:12px;margin-bottom:6px">
+                <span style="color:#22c55e">&#9679;</span> default
+              </div>
+              <div style="padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;margin-bottom:6px">production</div>
+              <div style="padding:8px 12px;border:1px dashed #d1d5db;border-radius:6px;font-size:12px;color:#9ca3af">+ New Profile</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-weight:600;margin-bottom:12px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+              <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+                <div style="padding:10px 14px;background:#f9fafb;font-weight:500;font-size:13px;border-bottom:1px solid #e5e7eb;cursor:pointer">
+                  &#9660; opencode.json
+                </div>
+                <div style="padding:12px;font-size:11px">
+                  <div style="display:grid;grid-template-columns:140px 1fr;gap:6px;margin-bottom:10px">
+                    <span style="color:#6b7280">Model</span><input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:11px" value="anthropic/claude-sonnet-4-5" readonly>
+                    <span style="color:#6b7280">Small Model</span><input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:11px" value="" readonly placeholder="(empty)">
+                  </div>
+                  <div style="background:#1f2937;color:#9ca3af;padding:8px;border-radius:4px;font-family:monospace;font-size:10px">{ "model": "...", "provider": {...} }</div>
+                </div>
+              </div>
+              <div style="border:1px solid #e5e7eb;border-radius:8px;overflow:hidden">
+                <div style="padding:10px 14px;background:#f9fafb;font-weight:500;font-size:13px;border-bottom:1px solid #e5e7eb;cursor:pointer">
+                  &#9660; oh-my-opencode.json
+                </div>
+                <div style="padding:12px;font-size:11px">
+                  <div style="display:grid;grid-template-columns:140px 1fr;gap:6px;margin-bottom:10px">
+                    <span style="color:#6b7280">hephaestus</span><input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:11px" value="newapi/MiniMax-M2.5" readonly>
+                    <span style="color:#6b7280">oracle</span><input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:11px" value="newapi/MiniMax-M2.5" readonly>
+                  </div>
+                  <div style="background:#1f2937;color:#9ca3af;padding:8px;border-radius:4px;font-family:monospace;font-size:10px">{ "agents": {...}, "categories": {...} }</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>Atomic switching - both files always in sync</li><li>Single profile to manage</li><li>See both configs at once</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Profile storage more complex (bundled)</li><li>oh-my-opencode is optional - bundling may feel forced</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Primary + Optional Companion</h3>
+      <p>opencode.json is the main profile (like Claude Code). oh-my-opencode.json shows as an optional "companion" section below - detected only if the file exists. Independent save, but Apply can optionally sync both.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">PlatformPage > Config Tab</div>
+        <div class="mockup-body" style="padding:16px">
+          <div style="display:flex;gap:16px">
+            <div style="width:170px;flex-shrink:0">
+              <div style="padding:8px 12px;border:2px solid #22c55e;border-radius:6px;font-size:12px;margin-bottom:6px">
+                <span style="color:#22c55e">&#9679;</span> default
+              </div>
+              <div style="padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;margin-bottom:6px">newapi</div>
+              <div style="padding:8px 12px;border:1px dashed #d1d5db;border-radius:6px;font-size:12px;color:#9ca3af">+ New Profile</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-weight:600;margin-bottom:12px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+              <!-- Main: opencode.json -->
+              <div style="margin-bottom:10px">
+                <div style="font-size:13px;font-weight:500;margin-bottom:8px">opencode.json</div>
+                <div style="display:grid;grid-template-columns:120px 1fr;gap:6px;margin-bottom:10px;font-size:11px">
+                  <span style="color:#6b7280">Model</span><input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:11px" value="newapi/MiniMax-M2.5" readonly>
+                </div>
+                <div style="background:#1f2937;color:#9ca3af;padding:8px;border-radius:4px;font-family:monospace;font-size:10px">{ "model": "...", "provider": {...} }</div>
+              </div>
+              <!-- Companion: oh-my-opencode -->
+              <div style="border-top:1px dashed #d1d5db;padding-top:10px;margin-top:10px">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+                  <span style="font-size:13px;font-weight:500">oh-my-opencode.json</span>
+                  <span style="font-size:10px;padding:2px 6px;background:#dbeafe;color:#2563eb;border-radius:10px">Plugin Config</span>
+                </div>
+                <div style="font-size:11px;color:#6b7280;margin-bottom:8px">Detected: oh-my-opencode plugin is installed</div>
+                <div style="background:#1f2937;color:#9ca3af;padding:8px;border-radius:4px;font-family:monospace;font-size:10px">{ "agents": {...}, "categories": {...} }</div>
+              </div>
+              <div style="margin-top:14px;display:flex;justify-content:flex-end">
+                <button style="padding:6px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer">Save Profile</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>Graceful handling of optional plugin</li><li>Clear visual hierarchy - main config vs plugin</li><li>No UI if oh-my-opencode not installed</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Two files in one profile adds storage complexity</li><li>Need detection logic for oh-my-opencode presence</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>

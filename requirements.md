@@ -124,3 +124,24 @@ claude code 配置文件：~/.claude/settings.json
 opencode 配置文件：~/.config/opencode/opencode.json
 2. 第一次检查智能体 agent 是否已经有配置文件，如果与加载配置文件内容并保存这个配置文件命名为 default
 3. 模型配置表单的方式配置，其他配置用户可以自定义
+
+问题：用 npm run tauri dev 启动测试，点击 Claude Code 或者 OpenCode 都会直接显示一片空白（可以查看当前项目下的 1.png 文件）
+
+现在开始实现 opencode 的配置文件管理：
+1. opencode 的模型和API配置和claude code有所不同，这个你可以查询opencode官方文档了解
+2. 如果 opencode 安装了 oh-my-opencode，在 /Users/user/.config/opencode/ 目录下会有 oh-my-opencode.json 配置文件，这个配置文件也要管理
+
+问题：/Users/user/.config/opencode/opencde.json 文件存在，但 opencode config 中 defautl 没有加载到
+
+问题：
+1）oh-my-opencode 更名为 oh-my-openagent ，配置文件也从 oh-my-opencode.json 更改为 oh-my-openagent.json
+2）用户直接修改 ~/.config/opencode/opencode.json ，但是修改后的内容没有同步到正在应用到配置中，同时检查 claude code 和 oh-my-openagent 是否也有这个问题
+
+问题：
+1）在 setting 中修改 Resource Repository Path 路径后，再次使用 npm run tauri dev 启动 Resource Repository Path 路径还是 ~/.s-switch
+2）智能体 agent 配置管理中，点击 save profile 可以给点反馈，例如保存成功或者保存失败，如果保存失败要附带原因
+3）资源里的 refresh 按钮在点击后，也给点反馈，例如刷新成功或者刷新失败，如果刷新失败要附带原因
+
+1. 刷新成功或者保存成功提示词后面都会有 “\u00d7”
+2. skills 、commands 、agents 、rules 资源在点击查看资源详情的布局进行修改，现在是 FRONTMATTER + 安装管理，修改为 安装管理 + 资源内容，如果资源是 skills 显示 SKILL.md 文件内容，如果 rules 是目录不需要显示资源内容，资源内容支持修改
+

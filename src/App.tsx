@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Sidebar } from "./components/layout/Sidebar";
+import { Toast } from "./components/layout/Toast";
 import { ResourcesPage } from "./pages/ResourcesPage";
 import { ResourceDetailPage } from "./pages/ResourceDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -92,6 +93,7 @@ function App() {
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </main>
+      <Toast />
     </div>
   );
 }

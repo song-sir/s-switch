@@ -1,0 +1,109 @@
+<h2>OpenCode Config Editor: Form Design</h2>
+<p class="subtitle">OpenCode uses nested provider config instead of flat env vars. What form fields should we expose?</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Minimal: Model + JSON Only</h3>
+      <p>Only extract top-level <code>model</code> and <code>small_model</code> into form fields. Everything else (providers, permissions, MCP, etc.) via raw JSON editor.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">OpenCode Config Editor</div>
+        <div class="mockup-body" style="padding:16px">
+          <div style="font-weight:600;margin-bottom:4px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+          <div style="font-size:11px;color:#9ca3af;margin-bottom:14px">Not active</div>
+
+          <div style="font-size:13px;font-weight:500;margin-bottom:10px">Model Settings</div>
+          <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;font-size:12px;margin-bottom:16px">
+            <span style="color:#6b7280">model</span>
+            <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" value="newapi/MiniMax-M2.5" readonly>
+            <span style="color:#6b7280">small_model</span>
+            <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" value="" readonly placeholder="(optional)">
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:13px;font-weight:500">opencode.json</span>
+            <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+          </div>
+          <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:120px">
+            {<br>
+            &nbsp;&nbsp;"model": "newapi/MiniMax-M2.5",<br>
+            &nbsp;&nbsp;"provider": {<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;"newapi": { "name": "NewAPI", ... }<br>
+            &nbsp;&nbsp;},<br>
+            &nbsp;&nbsp;"plugin": ["oh-my-opencode@latest"]<br>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>Simple, low effort</li><li>Provider config too complex for forms</li><li>Power users edit JSON directly anyway</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Less friendly for basic model switching</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Model + Provider Quick-Edit + JSON</h3>
+      <p>Extract <code>model</code>, <code>small_model</code>, plus a per-provider summary showing name/baseURL/apiKey. Full provider editing via JSON.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">OpenCode Config Editor</div>
+        <div class="mockup-body" style="padding:16px">
+          <div style="font-weight:600;margin-bottom:14px">default <span style="color:#22c55e;font-size:11px">Active</span></div>
+
+          <div style="font-size:13px;font-weight:500;margin-bottom:10px">Model Settings</div>
+          <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;font-size:12px;margin-bottom:16px">
+            <span style="color:#6b7280">model</span>
+            <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" value="newapi/MiniMax-M2.5" readonly>
+            <span style="color:#6b7280">small_model</span>
+            <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px" value="" readonly placeholder="(optional)">
+          </div>
+
+          <div style="font-size:13px;font-weight:500;margin-bottom:10px">Providers</div>
+          <div style="border:1px solid #e5e7eb;border-radius:6px;margin-bottom:6px;overflow:hidden">
+            <div style="padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;background:#f9fafb">
+              <div><strong>newapi</strong> <span style="color:#9ca3af">(NewAPI)</span></div>
+              <span style="font-size:10px;color:#6b7280">2 models</span>
+            </div>
+            <div style="padding:8px 12px;font-size:11px;display:grid;grid-template-columns:80px 1fr;gap:4px">
+              <span style="color:#6b7280">Base URL</span><input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px" value="http://106.75.21.194:3000/v1" readonly>
+              <span style="color:#6b7280">API Key</span>
+              <div style="display:flex;gap:4px">
+                <input type="password" style="flex:1;padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px" value="********" readonly>
+                <span style="font-size:10px;color:#3b82f6;cursor:pointer">Show</span>
+              </div>
+            </div>
+          </div>
+          <div style="border:1px solid #e5e7eb;border-radius:6px;margin-bottom:16px;overflow:hidden">
+            <div style="padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;background:#f9fafb">
+              <div><strong>ucloud</strong> <span style="color:#9ca3af">(Ucloud)</span></div>
+              <span style="font-size:10px;color:#6b7280">5 models</span>
+            </div>
+            <div style="padding:8px 12px;font-size:11px;display:grid;grid-template-columns:80px 1fr;gap:4px">
+              <span style="color:#6b7280">Base URL</span><input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px" value="https://api.modelverse.cn" readonly>
+              <span style="color:#6b7280">API Key</span>
+              <div style="display:flex;gap:4px">
+                <input type="password" style="flex:1;padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px" value="" readonly placeholder="(env var)">
+                <span style="font-size:10px;color:#3b82f6;cursor:pointer">Show</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:13px;font-weight:500">opencode.json</span>
+            <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+          </div>
+          <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:80px">
+            { "model": "...", "provider": {...}, ... }
+          </div>
+        </div>
+      </div>
+      <div class="pros-cons" style="margin-top:12px">
+        <div class="pros"><h4>Pros</h4><ul><li>Quick view of all providers at a glance</li><li>Easy to switch baseURL/apiKey without digging into JSON</li><li>Balanced complexity</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>More complex form-JSON sync logic</li><li>Provider list is dynamic, not fixed fields</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>

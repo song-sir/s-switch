@@ -1,0 +1,121 @@
+<h2>OpenCode Config Editor: Provider + Models</h2>
+<p class="subtitle">Each provider shows its base URL, API key, and a list of configured models with context/output limits.</p>
+
+<div class="mockup">
+  <div class="mockup-header">OpenCode Config Editor — Provider Section Detail</div>
+  <div class="mockup-body" style="padding:20px;max-width:680px">
+
+    <!-- Model Settings -->
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:#374151">Model Settings</div>
+    <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;font-size:12px;margin-bottom:20px">
+      <span style="color:#6b7280">model</span>
+      <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+      <span style="color:#6b7280">small_model</span>
+      <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;width:100%;box-sizing:border-box" value="" readonly placeholder="(optional)">
+    </div>
+
+    <!-- Providers -->
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:#374151">Providers</div>
+
+    <!-- Provider: newapi (expanded) -->
+    <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+      <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;cursor:pointer;border-bottom:1px solid #e5e7eb">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:#6b7280">&#9660;</span>
+          <strong style="font-size:13px">newapi</strong>
+          <span style="color:#9ca3af;font-size:12px">(NewAPI)</span>
+        </div>
+        <span style="font-size:10px;color:#6b7280;background:#f3f4f6;padding:2px 8px;border-radius:10px">2 models</span>
+      </div>
+
+      <div style="padding:12px 14px">
+        <!-- Connection -->
+        <div style="display:grid;grid-template-columns:80px 1fr;gap:6px;align-items:center;font-size:11px;margin-bottom:12px">
+          <span style="color:#6b7280">npm</span>
+          <input style="padding:3px 6px;border:1px solid #e5e7eb;border-radius:3px;font-size:11px;color:#9ca3af;background:#f9fafb;width:100%;box-sizing:border-box" value="@ai-sdk/openai-compatible" readonly>
+          <span style="color:#6b7280">Base URL</span>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="http://106.75.21.194:3000/v1" readonly>
+          <span style="color:#6b7280">API Key</span>
+          <div style="display:flex;gap:4px;align-items:center">
+            <input type="password" style="flex:1;padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px" value="sk-xxxxx" readonly>
+            <span style="font-size:10px;color:#3b82f6;cursor:pointer;white-space:nowrap">Show</span>
+          </div>
+        </div>
+
+        <!-- Models table -->
+        <div style="font-size:11px;font-weight:500;color:#374151;margin-bottom:6px">Models</div>
+        <table style="width:100%;font-size:11px;border-collapse:collapse">
+          <thead>
+            <tr style="color:#9ca3af;text-align:left">
+              <th style="padding:4px 8px;border-bottom:1px solid #f3f4f6;font-weight:500">ID</th>
+              <th style="padding:4px 8px;border-bottom:1px solid #f3f4f6;font-weight:500">Name</th>
+              <th style="padding:4px 8px;border-bottom:1px solid #f3f4f6;font-weight:500;text-align:right">Context</th>
+              <th style="padding:4px 8px;border-bottom:1px solid #f3f4f6;font-weight:500;text-align:right">Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:4px 8px;border-bottom:1px solid #f9fafb;font-family:monospace;color:#374151">MiniMax-M2.5</td>
+              <td style="padding:4px 8px;border-bottom:1px solid #f9fafb;color:#6b7280">MiniMax M2.5</td>
+              <td style="padding:4px 8px;border-bottom:1px solid #f9fafb;text-align:right;color:#6b7280">256K</td>
+              <td style="padding:4px 8px;border-bottom:1px solid #f9fafb;text-align:right;color:#6b7280">128K</td>
+            </tr>
+            <tr>
+              <td style="padding:4px 8px;font-family:monospace;color:#374151">moonshotai/kimi-k2.5</td>
+              <td style="padding:4px 8px;color:#6b7280">moonshotai/kimi-k2.5</td>
+              <td style="padding:4px 8px;text-align:right;color:#6b7280">256K</td>
+              <td style="padding:4px 8px;text-align:right;color:#6b7280">128K</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Provider: ucloud (collapsed) -->
+    <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+      <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;cursor:pointer">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:#6b7280">&#9654;</span>
+          <strong style="font-size:13px">ucloud</strong>
+          <span style="color:#9ca3af;font-size:12px">(Ucloud)</span>
+        </div>
+        <span style="font-size:10px;color:#6b7280;background:#f3f4f6;padding:2px 8px;border-radius:10px">5 models</span>
+      </div>
+    </div>
+
+    <!-- JSON Editor -->
+    <div style="margin-top:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:500">opencode.json</span>
+        <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+      </div>
+      <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:80px">
+        {<br>
+        &nbsp;&nbsp;"model": "newapi/MiniMax-M2.5",<br>
+        &nbsp;&nbsp;"provider": {<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;"newapi": {<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"name": "NewAPI",<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"npm": "@ai-sdk/openai-compatible",<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"options": { "baseURL": "..." },<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"models": { ... }<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;}<br>
+        &nbsp;&nbsp;}<br>
+        }
+      </div>
+    </div>
+
+    <div style="margin-top:14px;display:flex;justify-content:flex-end">
+      <button style="padding:6px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<h3 style="margin-top:24px">Key interactions</h3>
+<ul style="font-size:13px;color:#4b5563;line-height:1.8">
+  <li><strong>Provider cards are collapsible</strong> — click header to expand/collapse, show model count when collapsed</li>
+  <li><strong>Models shown as read-only table</strong> — model ID, display name, context limit, output limit</li>
+  <li><strong>Connection fields editable</strong> — Base URL and API Key can be edited in-form, syncs to JSON</li>
+  <li><strong>npm field read-only</strong> — shown for reference, edit via JSON only</li>
+  <li><strong>Adding/removing models and providers</strong> — via JSON editor only (too complex for forms)</li>
+  <li><strong>Form ↔ JSON bidirectional sync</strong> — same pattern as Claude Code: form edits update JSON, JSON edits update form</li>
+</ul>

@@ -24,6 +24,7 @@ function ConfigPanelInner({
   configType: string;
   EditorComponent: typeof ConfigEditor;
 }) {
+  const showToast = useAppStore((s) => s.showToast);
   const { data: meta, isLoading: metaLoading } = useInitConfigProfiles(configType);
   const { data: profiles = [], isLoading: profilesLoading } = useConfigProfiles(
     configType,
@@ -58,7 +59,13 @@ function ConfigPanelInner({
 
   const handleSave = async (content: string) => {
     if (!selectedProfile) return;
-    await saveMutation.mutateAsync({ profileName: selectedProfile, content });
+    try {
+      await saveMutation.mutateAsync({ profileName: selectedProfile, content });
+      showToast("Profile saved", "success");
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
+      showToast(`Save failed: ${msg}`, "error");
+    }
   };
 
   const handleApply = async () => {

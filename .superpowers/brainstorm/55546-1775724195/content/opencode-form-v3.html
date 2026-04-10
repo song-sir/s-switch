@@ -1,0 +1,145 @@
+<h2>OpenCode Config Editor: Editable Models</h2>
+<p class="subtitle">Provider models are fully configurable: edit name, limits, add/remove models inline.</p>
+
+<div class="mockup">
+  <div class="mockup-header">OpenCode Config Editor — Provider with Editable Models</div>
+  <div class="mockup-body" style="padding:20px;max-width:700px">
+
+    <!-- Model Settings -->
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:#374151">Model Settings</div>
+    <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;font-size:12px;margin-bottom:20px">
+      <span style="color:#6b7280">model</span>
+      <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;width:100%;box-sizing:border-box" value="newapi/MiniMax-M2.5" readonly>
+      <span style="color:#6b7280">small_model</span>
+      <input style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;width:100%;box-sizing:border-box" value="" readonly placeholder="(optional)">
+    </div>
+
+    <!-- Providers -->
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:#374151">Providers</div>
+
+    <!-- Provider: newapi (expanded) -->
+    <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+      <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;cursor:pointer;border-bottom:1px solid #e5e7eb">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:#6b7280">&#9660;</span>
+          <strong style="font-size:13px">newapi</strong>
+          <span style="color:#9ca3af;font-size:12px">(NewAPI)</span>
+        </div>
+        <span style="font-size:10px;color:#6b7280;background:#f3f4f6;padding:2px 8px;border-radius:10px">2 models</span>
+      </div>
+
+      <div style="padding:12px 14px">
+        <!-- Connection -->
+        <div style="display:grid;grid-template-columns:80px 1fr;gap:6px;align-items:center;font-size:11px;margin-bottom:14px">
+          <span style="color:#6b7280">npm</span>
+          <input style="padding:3px 6px;border:1px solid #e5e7eb;border-radius:3px;font-size:11px;color:#9ca3af;background:#f9fafb;width:100%;box-sizing:border-box" value="@ai-sdk/openai-compatible" readonly>
+          <span style="color:#6b7280">Base URL</span>
+          <input style="padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="http://106.75.21.194:3000/v1" readonly>
+          <span style="color:#6b7280">API Key</span>
+          <div style="display:flex;gap:4px;align-items:center">
+            <input type="password" style="flex:1;padding:3px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px" value="sk-xxxxx" readonly>
+            <span style="font-size:10px;color:#3b82f6;cursor:pointer;white-space:nowrap">Show</span>
+          </div>
+        </div>
+
+        <!-- Editable Models -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-size:11px;font-weight:500;color:#374151">Models</div>
+        </div>
+
+        <!-- Model row 1 -->
+        <div style="border:1px solid #e5e7eb;border-radius:6px;padding:10px;margin-bottom:6px;background:white">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-family:monospace;font-size:12px;font-weight:500;color:#374151">MiniMax-M2.5</span>
+            <button style="font-size:10px;color:#ef4444;background:none;border:none;cursor:pointer;padding:2px 6px">&#10005; Remove</button>
+          </div>
+          <div style="display:grid;grid-template-columns:60px 1fr 60px 1fr;gap:4px 8px;align-items:center;font-size:11px">
+            <span style="color:#9ca3af">Name</span>
+            <input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="MiniMax M2.5" readonly>
+            <span style="color:#9ca3af">Context</span>
+            <input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="256000" readonly>
+            <span style="color:#9ca3af"></span><span></span>
+            <span style="color:#9ca3af">Output</span>
+            <input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="128000" readonly>
+          </div>
+        </div>
+
+        <!-- Model row 2 -->
+        <div style="border:1px solid #e5e7eb;border-radius:6px;padding:10px;margin-bottom:6px;background:white">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-family:monospace;font-size:12px;font-weight:500;color:#374151">moonshotai/kimi-k2.5</span>
+            <button style="font-size:10px;color:#ef4444;background:none;border:none;cursor:pointer;padding:2px 6px">&#10005; Remove</button>
+          </div>
+          <div style="display:grid;grid-template-columns:60px 1fr 60px 1fr;gap:4px 8px;align-items:center;font-size:11px">
+            <span style="color:#9ca3af">Name</span>
+            <input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="moonshotai/kimi-k2.5" readonly>
+            <span style="color:#9ca3af">Context</span>
+            <input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="256000" readonly>
+            <span style="color:#9ca3af"></span><span></span>
+            <span style="color:#9ca3af">Output</span>
+            <input style="padding:2px 6px;border:1px solid #d1d5db;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box" value="128000" readonly>
+          </div>
+        </div>
+
+        <!-- Add model button -->
+        <button style="width:100%;padding:6px;border:1px dashed #d1d5db;border-radius:6px;background:none;color:#9ca3af;font-size:11px;cursor:pointer;margin-top:2px">
+          + Add Model
+        </button>
+      </div>
+    </div>
+
+    <!-- Provider: ucloud (collapsed) -->
+    <div style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;overflow:hidden">
+      <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;cursor:pointer">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:#6b7280">&#9654;</span>
+          <strong style="font-size:13px">ucloud</strong>
+          <span style="color:#9ca3af;font-size:12px">(Ucloud)</span>
+        </div>
+        <span style="font-size:10px;color:#6b7280;background:#f3f4f6;padding:2px 8px;border-radius:10px">5 models</span>
+      </div>
+    </div>
+
+    <!-- Add provider -->
+    <button style="width:100%;padding:8px;border:1px dashed #d1d5db;border-radius:8px;background:none;color:#9ca3af;font-size:12px;cursor:pointer;margin-bottom:20px">
+      + Add Provider
+    </button>
+
+    <!-- JSON Editor -->
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:500">opencode.json</span>
+        <span style="font-size:10px;color:#9ca3af">Form changes reflect here</span>
+      </div>
+      <div style="background:#1f2937;color:#9ca3af;padding:12px;border-radius:6px;font-family:monospace;font-size:11px;min-height:60px">
+        { "model": "...", "provider": { "newapi": { ... } } }
+      </div>
+    </div>
+
+    <div style="margin-top:14px;display:flex;justify-content:flex-end">
+      <button style="padding:6px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<h3 style="margin-top:24px">Editable vs Read-only Summary</h3>
+<table style="width:100%;font-size:13px;border-collapse:collapse;max-width:600px">
+  <thead>
+    <tr style="border-bottom:2px solid #e5e7eb">
+      <th style="text-align:left;padding:8px;color:#374151">Field</th>
+      <th style="text-align:center;padding:8px;color:#374151">Form Editable</th>
+      <th style="text-align:left;padding:8px;color:#374151">Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">model / small_model</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">Top-level model selection</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Provider Base URL</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">Per provider</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Provider API Key</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">With show/hide toggle</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Provider npm</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">SDK package name</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Model Name</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">Display name</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Model Context/Output</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">Limit values</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Add/Remove Model</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">Inline buttons</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">Add/Remove Provider</td><td style="text-align:center">&#9989;</td><td style="padding:6px 8px;color:#6b7280">Inline buttons</td></tr>
+    <tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 8px">plugin, mcp, permission, etc.</td><td style="text-align:center">&#10060;</td><td style="padding:6px 8px;color:#6b7280">JSON editor only</td></tr>
+  </tbody>
+</table>

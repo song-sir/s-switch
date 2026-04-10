@@ -4,6 +4,7 @@ import { useResources } from "../hooks/useResources";
 import { Header } from "../components/layout/Header";
 import { ResourceList } from "../components/resource/ResourceList";
 import { ImportDialog } from "../components/resource/ImportDialog";
+import { useAppStore } from "../stores/appStore";
 import type { Category } from "../lib/types";
 
 const categoryTitles: Record<string, string> = {
@@ -16,11 +17,19 @@ export function ResourcesPage() {
   const { data: resources = [], isLoading, refresh } = useResources(cat);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const showToast = useAppStore((s) => s.showToast);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await refresh();
-    setIsRefreshing(false);
+    try {
+      await refresh();
+      showToast("Resources refreshed", "success");
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
+      showToast(`Refresh failed: ${msg}`, "error");
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const handleImportSuccess = async () => {
