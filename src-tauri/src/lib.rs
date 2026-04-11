@@ -10,6 +10,7 @@ mod symlink;
 
 use commands::AppState;
 use std::sync::Mutex;
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -17,6 +18,14 @@ pub fn run() {
     platform::ensure_repo_dirs(&config).expect("Failed to create repo directories");
 
     tauri::Builder::default()
+        .setup(|app| {
+            let icon_bytes = include_bytes!("../icons/128x128.png");
+            let icon = tauri::image::Image::from_bytes(icon_bytes)?;
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_icon(icon);
+            }
+            Ok(())
+        })
         .manage(AppState {
             config: Mutex::new(config),
         })
@@ -60,6 +69,9 @@ pub fn run() {
             commands::get_repo_branches,
             commands::delete_repo,
             commands::get_repo_installations,
+            // Project commands
+            commands::get_project_installations,
+            commands::uninstall_all_project_resources,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

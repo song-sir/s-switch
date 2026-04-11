@@ -49,11 +49,23 @@ export function useUpdateProjectDescription() {
 export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, path }: { id: string; path: string }) => {
+      // 1. Uninstall all project-scope symlinks
+      await api.uninstallAllProjectResources(path);
+      // 2. Delete from DB
       await dbDeleteProject(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["install-status"] });
     },
+  });
+}
+
+export function useGetProjectInstallations(projectPath: string, projectId: string) {
+  return useQuery({
+    queryKey: ["project-installations", projectId],
+    queryFn: () => api.getProjectInstallations(projectPath, projectId),
+    enabled: !!projectId && !!projectPath,
   });
 }

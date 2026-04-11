@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Header } from "../components/layout/Header";
 import { ProjectResourceCard } from "../components/project/ProjectResourceCard";
-import { useProjects, useUpdateProjectDescription } from "../hooks/useProjects";
+import { ProjectDeleteDialog } from "../components/project/ProjectDeleteDialog";
+import { useProjects, useUpdateProjectDescription, useDeleteProject } from "../hooks/useProjects";
 import { useResources } from "../hooks/useResources";
 import {
   usePlatforms,
@@ -23,8 +24,12 @@ const CATEGORIES: { key: Category; label: string; color: string }[] = [
 
 export function ProjectPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { data: projects = [] } = useProjects();
   const project = projects.find((p) => p.id === id);
+  const deleteMutation = useDeleteProject();
+  const showToast = useAppStore((s) => s.showToast);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   if (!project) {
     return (
@@ -35,9 +40,28 @@ export function ProjectPage() {
     );
   }
 
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync({ id: project.id, path: project.path });
+      showToast("Project removed", "success");
+      navigate("/resources/all");
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
+      showToast(`Remove failed: ${msg}`, "error");
+    }
+  };
+
   return (
     <div>
-      <Header title={project.name} />
+      <Header
+        title={project.name}
+        actions={
+          <button onClick={() => setShowDeleteDialog(true)}
+            className="px-3 py-1.5 text-sm text-red-600 border border-red-300 rounded-md hover:bg-red-50">
+            Delete
+          </button>
+        }
+      />
       <ProjectInfoCard
         projectId={project.id}
         name={project.name}
@@ -48,6 +72,13 @@ export function ProjectPage() {
       <div className="mt-6">
         <ResourceAccordion projectId={project.id} projectPath={project.path} />
       </div>
+      {showDeleteDialog && (
+        <ProjectDeleteDialog
+          project={project}
+          onClose={() => setShowDeleteDialog(false)}
+          onConfirm={handleDelete}
+        />
+      )}
     </div>
   );
 }

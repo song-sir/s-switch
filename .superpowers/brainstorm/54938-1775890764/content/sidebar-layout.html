@@ -1,0 +1,141 @@
+<h2>S-Switch Git 仓库管理 UI 设计</h2>
+<p class="subtitle">展示侧边栏新增区域和资源来源标记</p>
+
+<div class="split">
+  <!-- 左侧：当前侧边栏 -->
+  <div class="mockup">
+    <div class="mockup-header">当前侧边栏</div>
+    <div class="mockup-body" style="padding: 0;">
+      <div class="mock-sidebar" style="width: 180px; min-height: 400px; font-size: 12px;">
+        <div style="padding: 12px; border-bottom: 1px solid #e5e7eb; font-weight: bold;">S-Switch</div>
+        <div style="padding: 8px 12px; font-size: 10px; color: #9ca3af; text-transform: uppercase;">Resources</div>
+        <div style="padding: 6px 12px;">📦 All</div>
+        <div style="padding: 6px 12px;">🧩 Skills</div>
+        <div style="padding: 6px 12px;">🤖 Agents</div>
+        <div style="padding: 6px 12px;">📏 Rules</div>
+        <div style="padding: 6px 12px;">📋 Commands</div>
+        <div style="padding: 8px 12px; font-size: 10px; color: #9ca3af; text-transform: uppercase; margin-top: 12px;">Agents</div>
+        <div style="padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+          <span style="background: #f97316; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">CC</span>
+          Claude Code
+        </div>
+        <div style="padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+          <span style="background: #8b5cf6; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">OC</span>
+          OpenCode
+        </div>
+        <div style="padding: 8px 12px; font-size: 10px; color: #9ca3af; text-transform: uppercase; margin-top: 12px;">Projects</div>
+        <div style="padding: 6px 12px; color: #9ca3af; font-size: 11px;">No projects registered.</div>
+        <div style="position: absolute; bottom: 0; width: 100%; padding: 8px 12px; border-top: 1px solid #e5e7eb;">⚙ Settings</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧：新增 Git Repos 区域 -->
+  <div class="mockup">
+    <div class="mockup-header">新增 Git Repos 区域</div>
+    <div class="mockup-body" style="padding: 0;">
+      <div class="mock-sidebar" style="width: 180px; min-height: 400px; font-size: 12px;">
+        <div style="padding: 12px; border-bottom: 1px solid #e5e7eb; font-weight: bold;">S-Switch</div>
+        <div style="padding: 8px 12px; font-size: 10px; color: #9ca3af; text-transform: uppercase;">Resources</div>
+        <div style="padding: 6px 12px;">📦 All</div>
+        <div style="padding: 6px 12px; background: #eff6ff; color: #1d4ed8;">🧩 Skills</div>
+        <div style="padding: 6px 12px;">🤖 Agents</div>
+        <div style="padding: 6px 12px;">📏 Rules</div>
+        <div style="padding: 6px 12px;">📋 Commands</div>
+        <div style="padding: 8px 12px; font-size: 10px; color: #9ca3af; text-transform: uppercase; margin-top: 12px;">Git Repos</div>
+        <div style="padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 14px;">📦</span> superpowers
+        </div>
+        <div style="padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 14px;">📦</span> claude-code
+        </div>
+        <div style="padding: 8px 12px; font-size: 10px; color: #9ca3af; text-transform: uppercase; margin-top: 12px;">Agents</div>
+        <div style="padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+          <span style="background: #f97316; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">CC</span>
+          Claude Code
+        </div>
+        <div style="padding: 6px 12px; display: flex; align-items: center; gap: 6px;">
+          <span style="background: #8b5cf6; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">OC</span>
+          OpenCode
+        </div>
+        <div style="position: absolute; bottom: 0; width: 100%; padding: 8px 12px; border-top: 1px solid #e5e7eb;">⚙ Settings</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px;">
+  <h3>资源列表中的来源标记</h3>
+  <div class="mockup">
+    <div class="mockup-header">Skills 页面 - 显示仓库来源</div>
+    <div class="mockup-body">
+      <div style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+        <div style="padding: 12px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 600;">Skills</span>
+          <button style="background: #2563eb; color: white; padding: 4px 12px; border-radius: 4px; font-size: 12px; border: none;">+ Import</button>
+        </div>
+        <!-- 本地资源 -->
+        <div style="padding: 12px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between;">
+          <div>
+            <div style="font-weight: 500;">🧩 my-local-skill</div>
+            <div style="color: #6b7280; font-size: 11px; margin-top: 4px;">My custom skill for...</div>
+          </div>
+          <div style="display: flex; gap: 4px;">
+            <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280;">CC</span>
+            <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280;">OC</span>
+          </div>
+        </div>
+        <!-- Git 仓库资源 - 带来源标记 -->
+        <div style="padding: 12px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; background: #fffbeb;">
+          <div>
+            <div style="font-weight: 500;">🧩 brainstorming <span style="background: #f59e0b; color: white; padding: 1px 6px; border-radius: 3px; font-size: 10px; margin-left: 6px;">superpowers</span></div>
+            <div style="color: #6b7280; font-size: 11px; margin-top: 4px;">Creative problem solving...</div>
+          </div>
+          <div style="display: flex; gap: 4px;">
+            <span style="background: #2563eb; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px;">CC</span>
+            <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280;">OC</span>
+          </div>
+        </div>
+        <!-- 另一个 Git 仓库资源 -->
+        <div style="padding: 12px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; background: #f0fdf4;">
+          <div>
+            <div style="font-weight: 500;">🧩 tdd <span style="background: #22c55e; color: white; padding: 1px 6px; border-radius: 3px; font-size: 10px; margin-left: 6px;">claude-code</span></div>
+            <div style="color: #6b7280; font-size: 11px; margin-top: 4px;">Test-driven development...</div>
+          </div>
+          <div style="display: flex; gap: 4px;">
+            <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280;">CC</span>
+            <span style="background: #8b5cf6; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px;">OC</span>
+          </div>
+        </div>
+        <!-- 本地资源 -->
+        <div style="padding: 12px; display: flex; justify-content: space-between;">
+          <div>
+            <div style="font-weight: 500;">🧩 another-skill</div>
+            <div style="color: #6b7280; font-size: 11px; margin-top: 4px;">Another custom skill...</div>
+          </div>
+          <div style="display: flex; gap: 4px;">
+            <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280;">CC</span>
+            <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280;">OC</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="options" style="margin-top: 24px;">
+  <div class="option" data-choice="approve" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>设计满意</h3>
+      <p>侧边栏新增 Git Repos 区域，资源列表显示仓库名标签</p>
+    </div>
+  </div>
+  <div class="option" data-choice="modify" onclick="toggleSelect(this)">
+    <div class="letter">✎</div>
+    <div class="content">
+      <h3>需要修改</h3>
+      <p>有其他想法或调整建议</p>
+    </div>
+  </div>
+</div>

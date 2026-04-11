@@ -32,14 +32,20 @@ export function Sidebar() {
       </div>
       <nav className="flex-1 p-2 overflow-auto">
         <div className="text-xs font-semibold text-gray-400 uppercase px-2 py-1">Resources</div>
-        {categories.map((cat) => (
-          <button key={cat.id} onClick={() => navigate(`/resources/${cat.id}`)}
-            className={`w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 ${
-              category === cat.id ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700 hover:bg-gray-100"
-            }`}>
-            <span>{cat.icon}</span>{cat.label}
-          </button>
-        ))}
+        {categories.map((cat) => {
+          const detailMatch = location.pathname.match(/^\/resources\/detail\/([^/]+)\//);
+          const detailCategory = detailMatch ? detailMatch[1] : null;
+          const isActive = category === cat.id
+            || (detailCategory != null && cat.id === detailCategory);
+          return (
+            <button key={cat.id} onClick={() => navigate(`/resources/${cat.id}`)}
+              className={`w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 ${
+                isActive ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700 hover:bg-gray-100"
+              }`}>
+              <span>{cat.icon}</span>{cat.label}
+            </button>
+          );
+        })}
         <div className="text-xs font-semibold text-gray-400 uppercase px-2 py-1 mt-4">Agents</div>
         {platforms.map((p) => (
           <button key={p.id} onClick={() => navigate(`/platforms/${p.id}`)}
@@ -81,7 +87,9 @@ export function Sidebar() {
         ) : (
           projects.map((project) => (
             <button key={project.id} onClick={() => navigate(`/projects/${project.id}`)}
-              className="w-full text-left px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-100 truncate">
+              className={`w-full text-left px-3 py-2 rounded-md text-sm truncate ${
+                location.pathname === `/projects/${project.id}` ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700 hover:bg-gray-100"
+              }`}>
               {project.name}
             </button>
           ))
@@ -90,7 +98,7 @@ export function Sidebar() {
       <div className="p-2 border-t border-gray-200">
         <button onClick={() => navigate("/settings")}
           className="w-full text-left px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-100">
-          \u2699 Settings
+          ⚙ Settings
         </button>
       </div>
       {showAddProject && (

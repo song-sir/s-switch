@@ -40,7 +40,7 @@
 
 1. 不显示 skills/{name} 、 agents/{name} 、 agents/{name} 、 rules/{name} 这些内容
 
-- 将 CLAUDE.md 文件内容与将当前已经完成的任务和功能总结一下，保存到 CLAUDE.md 文件中，重要：方便下次开启新的会话能够快速掌握当前项目情况和开发进度
+- 将 CLAUDE.md 文件内容与当前已经完成的任务和功能总结一下，保存到 CLAUDE.md 文件中，重要：方便下次开启新的会话能够快速掌握当前项目情况和开发进度
 - 总结失败的经验记录到 CLAUDE.md ，防止下次在犯同样的错误
 
 1. opencode 用户目录在 ~/.config/opencode 不是 ~/.opencode
@@ -153,3 +153,51 @@ opencode 配置文件：~/.config/opencode/opencode.json
 1. SONG.md 全局文件加 Global 标志
 
 - 总结 CLAUDE.md 时，没有采取的决策和方案可以保存 docs/old_memory/ 目录下，保留引用方便按需加载；暂时没有实现的方案和需求可以先保存在 docs/plan/ 目录下，保留引用方便按需加载
+
+1）增加 git 仓库管理：可以从 github 克隆开源项目扩展 skills 、commands 、agents 、rules 资源，例如：从 github 克隆项目后，仓库中的 skills 、commands 、agents 、rules 资源使用现在对应资源管理的方式进行管理
+2）github 克隆得到资源在原来的 skills 、commands 、agents 、rules 中可以管理，但是要标记资源来自哪个 git 仓库
+
+你觉的将 git 仓库放在 RESOURCES 导航下好，还是单独在搞一个 Git Repos 导航好，可以基于用户易于管理和技术实现的角度考虑
+
+ 1. 删除仓库是提示用户已安装的软连接会自动卸载；
+ 2. 不显示本地修改状态
+ 3. 支持切换分支
+ 4. 信息卡增加一个本地路径（PATH）
+ 5. git 仓库的资源支持用户级和项目级安装，所以和 Project 中的管理方式是不同的，应该和 RESOURCES 中的资源管理方式一直
+
+问题：
+1. add git 仓库后都会有 Repository not found 
+2. 克隆仓库时，能像在命令行执行 git clone 后一样显示克隆进度
+3. 仓库页面的资源可以展开和收缩
+4. 点击 GitHub 没有打开浏览器跳转到 github 仓库
+5. 删除仓库时没有提示自动卸载软链接
+6. 设计规范中有些内容没有实现，可以对照设计规范看看实现计划的缺少了哪些然后更新实现计划，然后实现
+
+1. 刚刚修复完成后，原来 git repos 中有的一个仓库现在点击后显示白板
+
+问题：
+1. Last Sync 没有显示同步时间
+2. Path 单独显示一行
+3. 点击 资源显示 Resource not found. ；git 仓库中 skills 、commands 、agents 、rules 资源应该和 RESOURCES 中 skills 、commands 、agents 、rules 资源管理方式是一样的，可以安装到项目级和用户级
+
+问题：
+1. Last Sync 还是没有显示时间，这是第二次修复这个问题了
+2. git repos 中 agents 条目中 description 没有正确显示
+3. 删除仓库时没有提示自动卸载软链接，这是第二次修复这个问题了
+4. URL 为什么要省略显示，如果一行显示不全可以省略显示然后鼠标放在上面可以显示全部内容
+
+1. git repos 中 agents 条目中 description 没有正确显示，可以查看当前项目下 1.png 文件中红框标记到地方
+2. 删除仓库时没有提示自动卸载软链接
+3. URL 为什么显示两行还没超过一行呢，可以查看当前项目下的 2.png
+
+1. Last Sync 是拉取仓库的最后时间
+
+1. 点击 RESOURCES 或 PROJECTS 中的对象应该像点击 AGENTS 中的对象一样
+
+1. git repos 中的资源条目中 右侧 不需要安装按钮 和 RESOURCES 中资源保持一致，可以查看当前项目下的 3.png
+2. PROJECTS 没有删除项目的逻辑，这次的删除不是将项目从磁盘中删除而是删除对项目的管理并卸载所有的软链接
+
+1. 左下角的 Settings 前面应该显示 齿轮，可以查看当前项目下的 4.png
+
+
+

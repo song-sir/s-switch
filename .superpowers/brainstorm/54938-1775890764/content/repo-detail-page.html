@@ -1,0 +1,161 @@
+<h2>Git 仓库详情页设计</h2>
+<p class="subtitle">点击侧边栏仓库后的详情页面布局</p>
+
+<div class="mockup">
+  <div class="mockup-header">Git Repo Detail Page - superpowers</div>
+  <div class="mockup-body" style="padding: 16px;">
+    <!-- 页面标题栏 -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 style="margin: 0; font-size: 18px;">📦 superpowers</h2>
+        <span style="background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 4px; font-size: 11px;">Git Repo</span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🔄 Pull Updates</button>
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🌐 Open GitHub</button>
+        <button style="background: white; border: 1px solid #fca5a5; color: #dc2626; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🗑 Remove</button>
+      </div>
+    </div>
+
+    <!-- 仓库信息卡 -->
+    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">URL</div>
+          <div style="font-size: 13px; margin-top: 4px; color: #2563eb;">github.com/user/superpowers</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Branch</div>
+          <div style="font-size: 13px; margin-top: 4px;">main</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Last Sync</div>
+          <div style="font-size: 13px; margin-top: 4px;">2026-04-11 14:30</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Resources</div>
+          <div style="font-size: 13px; margin-top: 4px;">12 skills, 5 agents, 8 rules</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 资源手风琴 -->
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+      <!-- Skills 分类 -->
+      <div style="border-bottom: 1px solid #e5e7eb;">
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="transform: rotate(90deg);">▶</span>
+            <span style="font-weight: 500;">🧩 Skills</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">12</span>
+          </div>
+        </div>
+        <div style="padding: 0;">
+          <!-- 资源项 -->
+          <div style="padding: 10px 16px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 500; font-size: 13px;">brainstorming</div>
+              <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Creative problem solving...</div>
+            </div>
+            <div style="display: flex; gap: 4px;">
+              <span style="background: #2563eb; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; cursor: pointer;">CC ✓</span>
+              <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280; cursor: pointer;">OC</span>
+            </div>
+          </div>
+          <div style="padding: 10px 16px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 500; font-size: 13px;">tdd</div>
+              <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Test-driven development...</div>
+            </div>
+            <div style="display: flex; gap: 4px;">
+              <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280; cursor: pointer;">CC</span>
+              <span style="background: #8b5cf6; color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; cursor: pointer;">OC ✓</span>
+            </div>
+          </div>
+          <div style="padding: 10px 16px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 500; font-size: 13px;">debugging</div>
+              <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Systematic debugging...</div>
+            </div>
+            <div style="display: flex; gap: 4px;">
+              <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280; cursor: pointer;">CC</span>
+              <span style="background: #f3f4f6; padding: 2px 8px; border-radius: 4px; font-size: 10px; color: #6b7280; cursor: pointer;">OC</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agents 分类（折叠状态） -->
+      <div style="border-bottom: 1px solid #e5e7eb;">
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>▶</span>
+            <span style="font-weight: 500;">🤖 Agents</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rules 分类（折叠状态） -->
+      <div style="border-bottom: 1px solid #e5e7eb;">
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>▶</span>
+            <span style="font-weight: 500;">📏 Rules</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">8</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Commands 分类（折叠状态） -->
+      <div>
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>▶</span>
+            <span style="font-weight: 500;">📋 Commands</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3 style="margin-top: 24px;">功能说明</h3>
+<div class="pros-cons">
+  <div class="pros">
+    <h4>页面功能</h4>
+    <ul>
+      <li><strong>信息卡</strong>：URL、分支、同步时间、资源统计</li>
+      <li><strong>Pull Updates</strong>：执行 git pull 更新仓库</li>
+      <li><strong>Open GitHub</strong>：浏览器打开仓库页面</li>
+      <li><strong>Remove</strong>：删除本地仓库（不删除已安装的软链接）</li>
+      <li><strong>资源手风琴</strong>：按分类浏览，支持安装/卸载</li>
+    </ul>
+  </div>
+  <div class="cons">
+    <h4>待确认问题</h4>
+    <ul>
+      <li>删除仓库后，已安装的资源如何处理？</li>
+      <li>是否需要显示本地修改状态？</li>
+      <li>是否支持切换分支？</li>
+    </ul>
+  </div>
+</div>
+
+<div class="options" style="margin-top: 24px;">
+  <div class="option" data-choice="approve" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>设计满意</h3>
+      <p>仓库详情页布局合理，功能完整</p>
+    </div>
+  </div>
+  <div class="option" data-choice="modify" onclick="toggleSelect(this)">
+    <div class="letter">✎</div>
+    <div class="content">
+      <h3>需要修改</h3>
+      <p>有其他想法或调整建议</p>
+    </div>
+  </div>
+</div>

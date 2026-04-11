@@ -128,14 +128,17 @@ where
     Ok(())
 }
 
-/// Get the timestamp of the HEAD commit (approximation of last sync time)
-pub fn get_head_commit_time(repo: &Repository) -> Option<String> {
-    match repo.head().ok() {
-        Ok(head) => head.peel_to_commit().ok().map(|c| {
-            c.time().map(|t| chrono::DateTime::<chrono::Utc, _>::from(t).to_rfc3339())
-        }),
-        Err(_) => None,
-    }
+/// Read last sync timestamp from `.s-switch-sync` marker file in the repo
+pub fn read_last_sync(local_path: &Path) -> Option<String> {
+    let marker = local_path.join(".s-switch-sync");
+    std::fs::read_to_string(&marker).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+/// Write current time as last sync timestamp
+pub fn write_last_sync(local_path: &Path) {
+    let marker = local_path.join(".s-switch-sync");
+    let now = chrono::Utc::now().to_rfc3339();
+    let _ = std::fs::write(&marker, &now);
 }
 
 /// Switch to a branch (create local from remote if needed)
@@ -167,7 +170,7 @@ pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path) -> Result<
     let repo = open_repo(local_path)?;
     let branch = get_current_branch(&repo)?;
     let (has_changes, changed_files) = get_status(&repo)?;
-    let last_sync = get_head_commit_time(&repo);
+    let last_sync = read_last_sync(local_path);
     Ok(Repo {
         id: id.to_string(),
         name: name.to_string(),

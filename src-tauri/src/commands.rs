@@ -279,6 +279,82 @@ pub fn check_resource_installed(
 }
 
 #[tauri::command]
+pub fn get_project_installations(
+    state: State<'_, AppState>,
+    project_path: String,
+    project_id: String,
+) -> Result<Vec<RepoInstallation>, String> {
+    let config = state.config.lock().unwrap();
+    let base = platform::expand_tilde(&config.repo_path);
+    let all_resources = scanner::scan_all_with_repos(&config.repo_path).map_err(|e| e.to_string())?;
+    let mut installations = Vec::new();
+
+    for resource in &all_resources {
+        let is_global = config.platforms.values().any(|p| platform::is_global_rule(p, &resource.category, &resource.name));
+        if is_global { continue; }
+
+        let sub_path = platform::sub_path_from_rel(&resource.rel_path);
+        let source = if let Some(ref repo_id) = resource.repo_id {
+            base.join("repos").join(repo_id).join(&resource.rel_path)
+        } else {
+            base.join(&resource.rel_path)
+        };
+
+        for (pid, pconfig) in &config.platforms {
+            if !pconfig.mappings.contains_key(&resource.category) { continue; }
+            let target = platform::resolve_target_path(
+                pconfig, &resource.category, sub_path, "project", Some(&project_path),
+            ).map_err(|e| e.to_string())?;
+            if matches!(symlink::check_target(&target, &source), symlink::LinkCheck::AlreadyLinked) {
+                installations.push(RepoInstallation {
+                    resource_name: resource.name.clone(),
+                    platform: pid.clone(),
+                    scope: "project".to_string(),
+                    project_id: Some(project_id.clone()),
+                    symlink_path: target.to_string_lossy().to_string(),
+                });
+            }
+        }
+    }
+    Ok(installations)
+}
+
+#[tauri::command]
+pub fn uninstall_all_project_resources(
+    state: State<'_, AppState>,
+    project_path: String,
+) -> Result<u32, String> {
+    let config = state.config.lock().unwrap();
+    let base = platform::expand_tilde(&config.repo_path);
+    let all_resources = scanner::scan_all_with_repos(&config.repo_path).map_err(|e| e.to_string())?;
+    let mut count = 0u32;
+
+    for resource in &all_resources {
+        let is_global = config.platforms.values().any(|p| platform::is_global_rule(p, &resource.category, &resource.name));
+        if is_global { continue; }
+
+        let sub_path = platform::sub_path_from_rel(&resource.rel_path);
+        let source = if let Some(ref repo_id) = resource.repo_id {
+            base.join("repos").join(repo_id).join(&resource.rel_path)
+        } else {
+            base.join(&resource.rel_path)
+        };
+
+        for (_pid, pconfig) in &config.platforms {
+            if !pconfig.mappings.contains_key(&resource.category) { continue; }
+            let target = platform::resolve_target_path(
+                pconfig, &resource.category, sub_path, "project", Some(&project_path),
+            ).map_err(|e| e.to_string())?;
+            if matches!(symlink::check_target(&target, &source), symlink::LinkCheck::AlreadyLinked) {
+                let _ = symlink::remove_link(&target);
+                count += 1;
+            }
+        }
+    }
+    Ok(count)
+}
+
+#[tauri::command]
 pub fn register_project(name: String, path: String, description: Option<String>) -> Result<Project, String> {
     let full_path = platform::expand_tilde(&path);
     if !full_path.exists() {
@@ -499,11 +575,11 @@ pub fn clone_repo(
         let _ = app_handle.emit("clone-progress", progress);
     })
     .map_err(|e| e.to_string())?;
+    crate::git::write_last_sync(&local_path);
     let repo =
         crate::git::build_repo(&repo_name, &repo_name, &url, &local_path).map_err(|e| e.to_string())?;
     Ok(Repo {
         created_at: chrono::Utc::now().to_rfc3339(),
-        last_sync: Some(chrono::Utc::now().to_rfc3339()),
         ..repo
     })
 }
@@ -567,23 +643,9 @@ pub fn pull_repo(
         let _ = app_handle.emit("pull-progress", progress);
     })
     .map_err(|e| e.to_string())?;
-    let (has_changes, changed_files) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
+    crate::git::write_last_sync(&local_path);
     let url = get_remote_url(&local_path).unwrap_or_default();
-    Ok(Repo {
-        id: repo_id,
-        name: local_path
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .to_string(),
-        url,
-        local_path: local_path.to_string_lossy().to_string(),
-        branch,
-        last_sync: Some(chrono::Utc::now().to_rfc3339()),
-        has_changes,
-        changed_files,
-        created_at: String::new(),
-    })
+    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -598,23 +660,8 @@ pub fn switch_branch(
         .join(&repo_id);
     let repo = crate::git::open_repo(&local_path).map_err(|e| e.to_string())?;
     crate::git::switch_branch(&repo, &branch).map_err(|e| e.to_string())?;
-    let (has_changes, changed_files) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
     let url = get_remote_url(&local_path).unwrap_or_default();
-    Ok(Repo {
-        id: repo_id,
-        name: local_path
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .to_string(),
-        url,
-        local_path: local_path.to_string_lossy().to_string(),
-        branch,
-        last_sync: None,
-        has_changes,
-        changed_files,
-        created_at: String::new(),
-    })
+    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -641,7 +688,7 @@ pub fn delete_repo(state: State<'_, AppState>, repo_id: String) -> Result<(), St
     let repo_resources =
         scanner::scan_repo_resources(&local_path, &repo_id).map_err(|e| e.to_string())?;
     for resource in &repo_resources {
-        for (pid, pconfig) in &config.platforms {
+        for (_pid, pconfig) in &config.platforms {
             let is_global = platform::is_global_rule(pconfig, &resource.category, &resource.name);
             if !is_global && !pconfig.mappings.contains_key(&resource.category) {
                 continue;

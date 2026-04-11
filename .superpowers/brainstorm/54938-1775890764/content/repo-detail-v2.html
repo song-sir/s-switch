@@ -1,0 +1,191 @@
+<h2>Git 仓库详情页设计 v2</h2>
+<p class="subtitle">根据反馈更新：增加路径、分支切换、多平台安装图标</p>
+
+<div class="mockup">
+  <div class="mockup-header">Git Repo Detail Page - superpowers</div>
+  <div class="mockup-body" style="padding: 16px;">
+    <!-- 页面标题栏 -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 style="margin: 0; font-size: 18px;">📦 superpowers</h2>
+        <span style="background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 4px; font-size: 11px;">Git Repo</span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🔄 Pull Updates</button>
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🌐 Open GitHub</button>
+        <button style="background: white; border: 1px solid #fca5a5; color: #dc2626; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🗑 Remove</button>
+      </div>
+    </div>
+
+    <!-- 仓库信息卡（更新：增加 PATH，分支改为下拉选择） -->
+    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">URL</div>
+          <div style="font-size: 13px; margin-top: 4px; color: #2563eb;">github.com/user/superpowers</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">PATH</div>
+          <div style="font-size: 13px; margin-top: 4px; font-family: monospace; background: #e5e7eb; padding: 2px 6px; border-radius: 3px;">~/.s-switch/repos/superpowers</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Last Sync</div>
+          <div style="font-size: 13px; margin-top: 4px;">2026-04-11 14:30</div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px;">
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Branch</div>
+          <select style="font-size: 13px; margin-top: 4px; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 4px; background: white;">
+            <option selected>main</option>
+            <option>develop</option>
+            <option>feature/new-skills</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Resources</div>
+          <div style="font-size: 13px; margin-top: 4px;">12 skills, 5 agents, 8 rules, 3 commands</div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+
+    <!-- 删除确认对话框示例 -->
+    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="font-weight: 500; color: #991b1b; margin-bottom: 8px;">⚠️ 删除仓库确认（点击 Remove 后显示）</div>
+      <div style="font-size: 13px; color: #7f1d1d;">
+        确定要删除仓库 <strong>superpowers</strong> 吗？<br>
+        <span style="color: #dc2626;">已安装的软链接将自动卸载：</span>
+        <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+          <li>brainstorming → Claude Code (user)</li>
+          <li>tdd → OpenCode (user)</li>
+          <li>security → Claude Code (project: my-app)</li>
+        </ul>
+      </div>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <button style="background: #dc2626; color: white; border: none; padding: 6px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">确认删除</button>
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">取消</button>
+      </div>
+    </div>
+
+    <!-- 资源手风琴（更新：使用多平台图标，支持 user/project scope） -->
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+      <!-- Skills 分类 -->
+      <div style="border-bottom: 1px solid #e5e7eb;">
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="transform: rotate(90deg);">▶</span>
+            <span style="font-weight: 500;">🧩 Skills</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">12</span>
+          </div>
+        </div>
+        <div style="padding: 0;">
+          <!-- 资源项 - 多平台图标（与 RESOURCES 一致） -->
+          <div style="padding: 10px 16px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+              <div style="font-weight: 500; font-size: 13px;">brainstorming</div>
+              <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Creative problem solving...</div>
+            </div>
+            <!-- 多平台图标（原色=已安装，置灰=未安装） -->
+            <div style="display: flex; gap: 6px;">
+              <div style="width: 28px; height: 28px; background: #fff7ed; border-radius: 6px; display: flex; align-items: center; justify-content: center; border: 2px solid #f97316; cursor: pointer;" title="Claude Code - User Scope (已安装)">
+                <span style="font-size: 11px; font-weight: bold; color: #f97316;">CC</span>
+              </div>
+              <div style="width: 28px; height: 28px; background: #f3f4f6; border-radius: 6px; display: flex; align-items: center; justify-content: center; opacity: 0.4; cursor: pointer;" title="OpenCode - User Scope (未安装)">
+                <span style="font-size: 11px; font-weight: bold; color: #8b5cf6;">OC</span>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 10px 16px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+              <div style="font-weight: 500; font-size: 13px;">tdd</div>
+              <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Test-driven development...</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <div style="width: 28px; height: 28px; background: #f3f4f6; border-radius: 6px; display: flex; align-items: center; justify-content: center; opacity: 0.4; cursor: pointer;" title="Claude Code - User Scope (未安装)">
+                <span style="font-size: 11px; font-weight: bold; color: #f97316;">CC</span>
+              </div>
+              <div style="width: 28px; height: 28px; background: #f5f3ff; border-radius: 6px; display: flex; align-items: center; justify-content: center; border: 2px solid #8b5cf6; cursor: pointer;" title="OpenCode - User Scope (已安装)">
+                <span style="font-size: 11px; font-weight: bold; color: #8b5cf6;">OC</span>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 10px 16px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+              <div style="font-weight: 500; font-size: 13px;">debugging</div>
+              <div style="color: #6b7280; font-size: 11px; margin-top: 2px;">Systematic debugging...</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <div style="width: 28px; height: 28px; background: #f3f4f6; border-radius: 6px; display: flex; align-items: center; justify-content: center; opacity: 0.4; cursor: pointer;">
+                <span style="font-size: 11px; font-weight: bold; color: #f97316;">CC</span>
+              </div>
+              <div style="width: 28px; height: 28px; background: #f3f4f6; border-radius: 6px; display: flex; align-items: center; justify-content: center; opacity: 0.4; cursor: pointer;">
+                <span style="font-size: 11px; font-weight: bold; color: #8b5cf6;">OC</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agents 分类（折叠状态） -->
+      <div style="border-bottom: 1px solid #e5e7eb;">
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>▶</span>
+            <span style="font-weight: 500;">🤖 Agents</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rules 分类（折叠状态） -->
+      <div style="border-bottom: 1px solid #e5e7eb;">
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>▶</span>
+            <span style="font-weight: 500;">📏 Rules</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">8</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Commands 分类（折叠状态） -->
+      <div>
+        <div style="background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span>▶</span>
+            <span style="font-weight: 500;">📋 Commands</span>
+            <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px;">3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px; padding: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;">
+  <h4 style="margin: 0 0 12px 0; color: #166534;">✓ 设计要点确认</h4>
+  <ul style="margin: 0; padding-left: 20px; color: #166534;">
+    <li>信息卡包含：URL、PATH、分支（下拉切换）、同步时间、资源统计</li>
+    <li>删除仓库时提示"已安装的软链接将自动卸载"并列出详情</li>
+    <li>资源卡片使用<strong>多平台图标</strong>（与 RESOURCES 一致），支持 user/project scope</li>
+    <li>不显示本地修改状态</li>
+  </ul>
+</div>
+
+<div class="options" style="margin-top: 24px;">
+  <div class="option" data-choice="approve" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>设计满意</h3>
+      <p>可以继续下一步设计</p>
+    </div>
+  </div>
+  <div class="option" data-choice="modify" onclick="toggleSelect(this)">
+    <div class="letter">✎</div>
+    <div class="content">
+      <h3>需要修改</h3>
+      <p>还有调整建议</p>
+    </div>
+  </div>
+</div>

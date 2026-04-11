@@ -180,10 +180,28 @@ fn extract_description(path: &Path) -> Option<String> {
     let rest = &content[3..];
     let end = rest.find("---")?;
     let frontmatter = &rest[..end];
-    for line in frontmatter.lines() {
-        let line = line.trim();
-        if line.starts_with("description:") {
-            let desc = line["description:".len()..].trim();
+    let lines: Vec<&str> = frontmatter.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("description:") {
+            let desc = trimmed["description:".len()..].trim();
+            // Handle YAML multiline indicators (| or >)
+            if desc == "|" || desc == ">" || desc == "|+" || desc == "|-" || desc == ">+" || desc == ">-" {
+                // Collect indented continuation lines
+                let mut parts = Vec::new();
+                for next_line in &lines[i + 1..] {
+                    if next_line.starts_with("  ") || next_line.starts_with("\t") {
+                        parts.push(next_line.trim());
+                    } else {
+                        break;
+                    }
+                }
+                let joined = parts.join(" ");
+                if !joined.is_empty() {
+                    return Some(joined);
+                }
+                return None;
+            }
             let desc = desc.trim_matches('"').trim_matches('\'');
             if !desc.is_empty() {
                 return Some(desc.to_string());

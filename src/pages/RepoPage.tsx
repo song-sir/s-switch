@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Header } from "../components/layout/Header";
-import { PlatformIcon } from "../components/resource/PlatformIcon";
 import { RepoDeleteDialog } from "../components/repo/RepoDeleteDialog";
 import { RepoPullDialog } from "../components/repo/RepoPullDialog";
 import {
@@ -10,10 +9,6 @@ import {
   useGetRepoBranches,
 } from "../hooks/useRepos";
 import { useResources } from "../hooks/useResources";
-import {
-  usePlatforms, useInstallResource, useUninstallResource, useResourceInstallStatus,
-} from "../hooks/useInstallations";
-import { useProjects } from "../hooks/useProjects";
 import { useAppStore } from "../stores/appStore";
 import type { Category, Resource } from "../lib/types";
 
@@ -28,13 +23,12 @@ function countByCategory(resources: Resource[], category: Category): number {
   return resources.filter((r) => r.category === category).length;
 }
 
-function RepoCategorySection({ repoId, category, resources, platforms, projects }: {
+function RepoCategorySection({ repoId, category, resources }: {
   repoId: string;
   category: { key: Category; label: string; color: string; icon: string };
   resources: Resource[];
-  platforms: { id: string; name: string }[];
-  projects: { id: string; path: string }[];
 }) {
+  const navigate = useNavigate();
   const expanded = useAppStore((s) => s.repoExpandedCategories.has(`${repoId}:${category.key}`));
   const toggleRepoCategory = useAppStore((s) => s.toggleRepoCategory);
   const expandKey = `${repoId}:${category.key}`;
@@ -54,81 +48,21 @@ function RepoCategorySection({ repoId, category, resources, platforms, projects 
       {expanded && (
         <div className="border-t border-gray-100 bg-white">
           {resources.map((r) => (
-            <RepoResourceCard key={r.id} resource={r} platforms={platforms} projects={projects} />
+            <div
+              key={r.id}
+              className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 border-t border-gray-100 cursor-pointer"
+              onClick={() => navigate(`/resources/detail/${r.category}/${encodeURIComponent(r.name)}`)}
+            >
+              <div className="min-w-0 flex-1">
+                <span className="text-sm">{r.name}</span>
+                {r.description && (
+                  <p className="text-xs text-gray-400 truncate">{r.description}</p>
+                )}
+              </div>
+            </div>
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function RepoResourceCard({ resource, platforms, projects }: {
-  resource: Resource; platforms: { id: string; name: string }[]; projects: { id: string; path: string }[];
-}) {
-  const navigate = useNavigate();
-  const projectRefs = projects.map((p) => ({ id: p.id, path: p.path }));
-  const { data: statuses = [] } = useResourceInstallStatus(
-    resource.name, resource.rel_path, resource.category, projectRefs
-  );
-
-  const installMutation = useInstallResource();
-  const uninstallMutation = useUninstallResource();
-  const showToast = useAppStore((s) => s.showToast);
-
-  const handleInstall = async (platformId: string) => {
-    try {
-      await installMutation.mutateAsync({
-        resourceName: resource.name,
-        resourceRelPath: resource.rel_path,
-        resourceIsDir: resource.is_dir,
-        category: resource.category,
-        platformId,
-        scope: "user",
-      });
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : String(e);
-      showToast(msg, "error");
-    }
-  };
-
-  const handleUninstall = async (symlinkPath: string) => {
-    try {
-      await uninstallMutation.mutateAsync({ symlinkPath });
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : String(e);
-      showToast(msg, "error");
-    }
-  };
-
-  const isInstalled = (platformId: string) =>
-    statuses.some((s) => s.platform === platformId && s.scope === "user" && s.installed);
-
-  return (
-    <div
-      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 border-t border-gray-100 cursor-pointer"
-      onClick={() => navigate(`/resources/detail/${resource.category}/${encodeURIComponent(resource.name)}`)}
-    >
-      <div className="min-w-0 flex-1">
-        <span className="text-sm">{resource.name}</span>
-        {resource.description && (
-          <p className="text-xs text-gray-400 truncate">{resource.description}</p>
-        )}
-      </div>
-      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-        {platforms.map((p) => {
-          const installed = isInstalled(p.id);
-          const userStatus = statuses.find((s) => s.platform === p.id && s.scope === "user");
-          return (
-            <PlatformIcon
-              key={p.id}
-              platformId={p.id}
-              platformName={p.name}
-              active={installed}
-              onClick={() => installed && userStatus ? handleUninstall(userStatus.symlink_path) : handleInstall(p.id)}
-            />
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -142,9 +76,6 @@ export function RepoPage() {
   const { data: branches = [] } = useGetRepoBranches(repoId ?? "");
   const { data: resources = [] } = useResources("all");
   const repoResources = resources.filter((r) => r.repo_id === repoId);
-
-  const { data: platforms = [] } = usePlatforms();
-  const { data: projects = [] } = useProjects();
 
   const pullMutation = usePullRepo();
   const switchBranchMutation = useSwitchBranch();
@@ -235,7 +166,7 @@ export function RepoPage() {
           <span className="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">Git Repo</span>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
-          <div>
+          <div className="col-span-2">
             <span className="text-gray-500">URL</span>
             <p className="font-mono text-xs truncate" title={repo.url}>{repo.url || "(unknown)"}</p>
           </div>
@@ -292,8 +223,6 @@ export function RepoPage() {
             repoId={repoId!}
             category={cat}
             resources={repoResources.filter((r) => r.category === cat.key)}
-            platforms={platforms}
-            projects={projects}
           />
         ))}
       </div>

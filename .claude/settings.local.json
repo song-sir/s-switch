@@ -45,7 +45,19 @@
       "Bash(md5 ~/.config/opencode/opencode.json)",
       "Bash(md5 ~/.s-switch/configs/claude_code/default.json)",
       "Bash(md5 ~/.claude/settings.json)",
-      "Bash(cargo check:*)"
+      "Bash(cargo check:*)",
+      "Bash(git:*)",
+      "Bash(npm run:*)",
+      "WebFetch(domain:www.brandcolorcode.com)",
+      "WebFetch(domain:www.schemecolor.com)",
+      "WebFetch(domain:www.color-hex.com)",
+      "WebFetch(domain:colorswall.com)",
+      "WebFetch(domain:en.m.wikipedia.org)",
+      "WebFetch(domain:design.google)",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/nicehash/Flavours/refs/heads/main/vendor/coins/GEMINI.svg\")",
+      "Bash(curl -sL \"https://upload.wikimedia.org/wikipedia/commons/8/8a/Google_Gemini_logo.svg\")",
+      "Bash(curl -sL \"https://upload.wikimedia.org/wikipedia/commons/4/45/Gemini_language_model_logo.png\" -o /dev/null -w \"%{http_code}\")",
+      "Bash(curl -sL \"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Google_Gemini_logo.svg/1200px-Google_Gemini_logo.svg.png\" -o /dev/null -w \"%{http_code}\")"
     ]
   }
 }

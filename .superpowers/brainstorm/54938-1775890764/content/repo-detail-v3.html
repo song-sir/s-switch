@@ -1,0 +1,139 @@
+<h2>Git 仓库详情页设计 v3</h2>
+<p class="subtitle">更新：显示本地修改状态，拉取冲突处理</p>
+
+<div class="mockup">
+  <div class="mockup-header">Git Repo Detail Page - superpowers</div>
+  <div class="mockup-body" style="padding: 16px;">
+    <!-- 页面标题栏 -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 style="margin: 0; font-size: 18px;">📦 superpowers</h2>
+        <span style="background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 4px; font-size: 11px;">Git Repo</span>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🔄 Pull Updates</button>
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🌐 Open GitHub</button>
+        <button style="background: white; border: 1px solid #fca5a5; color: #dc2626; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">🗑 Remove</button>
+      </div>
+    </div>
+
+    <!-- 仓库信息卡（更新：增加本地修改状态） -->
+    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">URL</div>
+          <div style="font-size: 13px; margin-top: 4px; color: #2563eb;">github.com/user/superpowers</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">PATH</div>
+          <div style="font-size: 13px; margin-top: 4px; font-family: monospace; background: #e5e7eb; padding: 2px 6px; border-radius: 3px;">~/.s-switch/repos/superpowers</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Last Sync</div>
+          <div style="font-size: 13px; margin-top: 4px;">2026-04-11 14:30</div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px;">
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Branch</div>
+          <select style="font-size: 13px; margin-top: 4px; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 4px; background: white;">
+            <option selected>main</option>
+            <option>develop</option>
+            <option>feature/new-skills</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Resources</div>
+          <div style="font-size: 13px; margin-top: 4px;">12 skills, 5 agents, 8 rules, 3 commands</div>
+        </div>
+        <!-- 本地修改状态 -->
+        <div>
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Local Changes</div>
+          <div style="font-size: 13px; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+            <span style="width: 8px; height: 8px; background: #22c55e; border-radius: 50%;"></span>
+            <span style="color: #22c55e;">Clean</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本地修改状态示例（有修改时） -->
+    <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="font-weight: 500; color: #92400e; margin-bottom: 8px;">📌 有本地修改时的状态显示</div>
+      <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">Local Changes</div>
+          <div style="font-size: 13px; display: flex; align-items: center; gap: 6px;">
+            <span style="width: 8px; height: 8px; background: #f59e0b; border-radius: 50%;"></span>
+            <span style="color: #f59e0b; font-weight: 500;">3 modified files</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 拉取冲突对话框 -->
+    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="font-weight: 500; color: #991b1b; margin-bottom: 8px;">⚠️ 拉取更新冲突提示（点击 Pull Updates 且有冲突时显示）</div>
+      <div style="font-size: 13px; color: #7f1d1d;">
+        拉取更新时检测到冲突：<br>
+        <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+          <li>skills/brainstorming/SKILL.md</li>
+          <li>rules/security.md</li>
+        </ul>
+        <div style="margin-top: 12px; padding: 8px; background: #fee2e2; border-radius: 4px;">
+          是否放弃本地修改并强制拉取？
+        </div>
+      </div>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <button style="background: #dc2626; color: white; border: none; padding: 6px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">放弃本地修改并拉取</button>
+        <button style="background: white; border: 1px solid #d1d5db; padding: 6px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">取消</button>
+      </div>
+    </div>
+
+    <!-- 自己管理的仓库提示 -->
+    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+      <div style="font-weight: 500; color: #1e40af; margin-bottom: 8px;">💡 自己管理的仓库提示（有本地修改时显示）</div>
+      <div style="font-size: 13px; color: #1e40af;">
+        检测到本地有修改，如果是你自己管理的仓库，请先提交后再拉取更新：<br>
+        <code style="background: #dbeafe; padding: 2px 6px; border-radius: 3px; display: block; margin-top: 8px;">
+          cd ~/.s-switch/repos/superpowers && git add . && git commit -m "your message" && git push
+        </code>
+      </div>
+    </div>
+
+    <!-- 资源手风琴（简化展示） -->
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+      <div style="background: #f9fafb; padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
+        <span style="font-weight: 500;">🧩 Skills</span>
+        <span style="background: #e5e7eb; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 8px;">12</span>
+      </div>
+      <div style="padding: 16px; color: #6b7280; font-size: 13px;">（资源列表同 v2 设计...）</div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px; padding: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;">
+  <h4 style="margin: 0 0 12px 0; color: #166534;">✓ 设计要点更新</h4>
+  <ul style="margin: 0; padding-left: 20px; color: #166534;">
+    <li><strong>显示本地修改状态</strong>：Clean / 3 modified files</li>
+    <li><strong>拉取冲突处理</strong>：提示"是否放弃本地修改并强制拉取？"</li>
+    <li><strong>自己管理的仓库</strong>：有修改时提示先提交再推送</li>
+  </ul>
+</div>
+
+<div class="options" style="margin-top: 24px;">
+  <div class="option" data-choice="approve" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content">
+      <h3>设计满意</h3>
+      <p>可以继续下一步</p>
+    </div>
+  </div>
+  <div class="option" data-choice="modify" onclick="toggleSelect(this)">
+    <div class="letter">✎</div>
+    <div class="content">
+      <h3>需要修改</h3>
+      <p>还有调整建议</p>
+    </div>
+  </div>
+</div>

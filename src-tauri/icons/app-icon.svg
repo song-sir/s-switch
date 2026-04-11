@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Google colors: Blue #4285F4, Red #EA4335, Yellow #FBBC05, Green #34A853 -->
+    <!-- S gradient: Google blue → red -->
+    <linearGradient id="sGrad" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="40%" stop-color="#EA4335"/>
+      <stop offset="70%" stop-color="#FBBC05"/>
+      <stop offset="100%" stop-color="#34A853"/>
+    </linearGradient>
+    <!-- Background -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAFAFA"/>
+      <stop offset="100%" stop-color="#F0F0F0"/>
+    </linearGradient>
+    <!-- Blur filter for background elements -->
+    <filter id="bgBlur">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <!-- Heavier blur for deep background -->
+    <filter id="deepBlur">
+      <feGaussianBlur stdDeviation="50"/>
+    </filter>
+    <!-- S shadow -->
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#4285F4" flood-opacity="0.3"/>
+    </filter>
+    <!-- Glow for Claude marks -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded square background -->
+  <rect x="32" y="32" width="960" height="960" rx="220" ry="220" fill="url(#bg)" stroke="#E0E0E0" stroke-width="2"/>
+
+  <!-- === Deep blurred background layer === -->
+  <g filter="url(#deepBlur)">
+    <!-- Large color blobs creating a soft bokeh feel -->
+    <circle cx="280" cy="280" r="200" fill="#4285F4" opacity="0.15"/>
+    <circle cx="750" cy="250" r="180" fill="#EA4335" opacity="0.12"/>
+    <circle cx="780" cy="720" r="190" fill="#FBBC05" opacity="0.14"/>
+    <circle cx="250" cy="750" r="170" fill="#34A853" opacity="0.13"/>
+    <circle cx="512" cy="512" r="160" fill="#4285F4" opacity="0.08"/>
+  </g>
+
+  <!-- === Medium blurred layer: Claude starburst === -->
+  <g filter="url(#bgBlur)">
+    <!-- 8 main rays from center -->
+    <line x1="512" y1="130" x2="512" y2="894" stroke="#4285F4" stroke-width="30" stroke-linecap="round" opacity="0.15"/>
+    <line x1="130" y1="512" x2="894" y2="512" stroke="#EA4335" stroke-width="30" stroke-linecap="round" opacity="0.15"/>
+    <line x1="230" y1="230" x2="794" y2="794" stroke="#FBBC05" stroke-width="26" stroke-linecap="round" opacity="0.13"/>
+    <line x1="794" y1="230" x2="230" y2="794" stroke="#34A853" stroke-width="26" stroke-linecap="round" opacity="0.13"/>
+  </g>
+
+  <!-- === Lightly blurred layer: shorter rays === -->
+  <g filter="url(#bgBlur)" opacity="0.25">
+    <line x1="512" y1="210" x2="512" y2="320" stroke="#4285F4" stroke-width="18" stroke-linecap="round"/>
+    <line x1="512" y1="704" x2="512" y2="814" stroke="#EA4335" stroke-width="18" stroke-linecap="round"/>
+    <line x1="210" y1="512" x2="320" y2="512" stroke="#34A853" stroke-width="18" stroke-linecap="round"/>
+    <line x1="704" y1="512" x2="814" y2="512" stroke="#FBBC05" stroke-width="18" stroke-linecap="round"/>
+    <!-- Intermediate rays -->
+    <line x1="300" y1="280" x2="370" y2="350" stroke="#4285F4" stroke-width="14" stroke-linecap="round"/>
+    <line x1="654" y1="280" x2="724" y2="350" stroke="#EA4335" stroke-width="14" stroke-linecap="round"/>
+    <line x1="300" y1="744" x2="370" y2="674" stroke="#34A853" stroke-width="14" stroke-linecap="round"/>
+    <line x1="654" y1="744" x2="724" y2="674" stroke="#FBBC05" stroke-width="14" stroke-linecap="round"/>
+    <!-- Extra rays for density -->
+    <line x1="380" y1="210" x2="420" y2="300" stroke="#4285F4" stroke-width="12" stroke-linecap="round"/>
+    <line x1="644" y1="210" x2="604" y2="300" stroke="#EA4335" stroke-width="12" stroke-linecap="round"/>
+    <line x1="210" y1="400" x2="300" y2="430" stroke="#34A853" stroke-width="12" stroke-linecap="round"/>
+    <line x1="814" y1="400" x2="724" y2="430" stroke="#FBBC05" stroke-width="12" stroke-linecap="round"/>
+    <line x1="210" y1="624" x2="300" y2="594" stroke="#34A853" stroke-width="12" stroke-linecap="round"/>
+    <line x1="814" y1="624" x2="724" y2="594" stroke="#EA4335" stroke-width="12" stroke-linecap="round"/>
+    <line x1="380" y1="814" x2="420" y2="724" stroke="#34A853" stroke-width="12" stroke-linecap="round"/>
+    <line x1="644" y1="814" x2="604" y2="724" stroke="#FBBC05" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- === Claude Code asterisk marks (sharp, not blurred) === -->
+  <!-- Top-right -->
+  <g transform="translate(760, 220)" opacity="0.5" filter="url(#glow)">
+    <line x1="0" y1="-24" x2="0" y2="24" stroke="#EA4335" stroke-width="8" stroke-linecap="round"/>
+    <line x1="-21" y1="-12" x2="21" y2="12" stroke="#EA4335" stroke-width="8" stroke-linecap="round"/>
+    <line x1="-21" y1="12" x2="21" y2="-12" stroke="#EA4335" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <!-- Bottom-left -->
+  <g transform="translate(260, 790)" opacity="0.4" filter="url(#glow)">
+    <line x1="0" y1="-18" x2="0" y2="18" stroke="#34A853" stroke-width="7" stroke-linecap="round"/>
+    <line x1="-16" y1="-9" x2="16" y2="9" stroke="#34A853" stroke-width="7" stroke-linecap="round"/>
+    <line x1="-16" y1="9" x2="16" y2="-9" stroke="#34A853" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- Top-left small -->
+  <g transform="translate(230, 310)" opacity="0.35" filter="url(#glow)">
+    <line x1="0" y1="-14" x2="0" y2="14" stroke="#4285F4" stroke-width="6" stroke-linecap="round"/>
+    <line x1="-12" y1="-7" x2="12" y2="7" stroke="#4285F4" stroke-width="6" stroke-linecap="round"/>
+    <line x1="-12" y1="7" x2="12" y2="-7" stroke="#4285F4" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- Bottom-right small -->
+  <g transform="translate(790, 710)" opacity="0.35" filter="url(#glow)">
+    <line x1="0" y1="-14" x2="0" y2="14" stroke="#FBBC05" stroke-width="6" stroke-linecap="round"/>
+    <line x1="-12" y1="-7" x2="12" y2="7" stroke="#FBBC05" stroke-width="6" stroke-linecap="round"/>
+    <line x1="-12" y1="7" x2="12" y2="-7" stroke="#FBBC05" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sparkle dots -->
+  <circle cx="340" cy="190" r="6" fill="#4285F4" opacity="0.45"/>
+  <circle cx="690" cy="170" r="5" fill="#EA4335" opacity="0.4"/>
+  <circle cx="850" cy="480" r="5" fill="#FBBC05" opacity="0.35"/>
+  <circle cx="170" cy="560" r="5" fill="#34A853" opacity="0.35"/>
+  <circle cx="680" cy="850" r="5" fill="#FBBC05" opacity="0.4"/>
+  <circle cx="360" cy="840" r="4" fill="#34A853" opacity="0.35"/>
+  <circle cx="160" cy="380" r="4" fill="#4285F4" opacity="0.4"/>
+  <circle cx="860" cy="620" r="4" fill="#EA4335" opacity="0.35"/>
+
+  <!-- === Main S letter (sharp, foreground) === -->
+  <g filter="url(#shadow)" transform="translate(512,500) scale(0.75) translate(-512,-500)">
+    <path d="
+      M 590,310
+      C 590,270 560,240 512,235
+      C 450,228 395,240 360,270
+      C 325,300 320,340 340,375
+      C 360,410 400,435 460,455
+      L 560,490
+      C 610,510 645,535 660,570
+      C 680,615 665,665 630,700
+      C 595,735 540,755 480,755
+      C 420,755 375,740 345,710
+      C 315,680 310,645 320,610
+    " fill="none" stroke="url(#sGrad)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Highlight on S -->
+  <g transform="translate(512,500) scale(0.75) translate(-512,-500)">
+    <path d="
+      M 570,325
+      C 570,295 552,270 512,262
+      C 470,255 428,264 400,280
+    " fill="none" stroke="white" stroke-width="14" stroke-linecap="round" opacity="0.35"/>
+    <circle cx="410" cy="282" r="7" fill="white" opacity="0.4"/>
+  </g>
+</svg>

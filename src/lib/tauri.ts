@@ -52,4 +52,9 @@ export const api = {
     invoke<void>("delete_repo", { repoId }),
   getRepoInstallations: (repoId: string) =>
     invoke<RepoInstallation[]>("get_repo_installations", { repoId }),
+  // Project commands
+  getProjectInstallations: (projectPath: string, projectId: string) =>
+    invoke<RepoInstallation[]>("get_project_installations", { projectPath, projectId }),
+  uninstallAllProjectResources: (projectPath: string) =>
+    invoke<number>("uninstall_all_project_resources", { projectPath }),
 };

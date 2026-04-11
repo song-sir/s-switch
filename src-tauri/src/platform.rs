@@ -1,5 +1,5 @@
 use crate::error::AppError;
-use crate::models::{AppConfig, PlatformConfig, PlatformStatus, GlobalRuleMapping};
+use crate::models::{AppConfig, PlatformConfig, PlatformStatus};
 use std::fs;
 use std::path::PathBuf;
 
@@ -50,7 +50,7 @@ pub fn load_config() -> Result<AppConfig, AppError> {
     let config_path = repo_path.join("config.json");
     let defaults = default_config();
 
-    let mut config = if config_path.exists() {
+    let config = if config_path.exists() {
         let content = fs::read_to_string(&config_path)?;
         let mut loaded: AppConfig = serde_json::from_str(&content)?;
         // Merge defaults: ensure all platforms and mappings exist
