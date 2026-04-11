@@ -3,7 +3,9 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import type { Category } from "../../lib/types";
 import { useProjects } from "../../hooks/useProjects";
 import { usePlatforms } from "../../hooks/useInstallations";
+import { useRepos } from "../../hooks/useRepos";
 import { ProjectAddDialog } from "../project/ProjectAddDialog";
+import { RepoAddDialog } from "../repo/RepoAddDialog";
 
 const categories: { id: Category | "all"; label: string; icon: string }[] = [
   { id: "all", label: "All", icon: "\u{1F4E6}" },
@@ -17,7 +19,9 @@ export function Sidebar() {
   const navigate = useNavigate();
   const { category } = useParams<{ category: string }>();
   const { data: projects = [] } = useProjects();
+  const { data: repos = [] } = useRepos();
   const [showAddProject, setShowAddProject] = useState(false);
+  const [showAddRepo, setShowAddRepo] = useState(false);
   const location = useLocation();
   const { data: platforms = [] } = usePlatforms();
 
@@ -50,6 +54,24 @@ export function Sidebar() {
           </button>
         ))}
         <div className="flex items-center justify-between mt-4 px-2 py-1">
+          <span className="text-xs font-semibold text-gray-400 uppercase">Git Repos</span>
+          <button onClick={() => setShowAddRepo(true)}
+            className="text-xs text-blue-600 hover:text-blue-800">+ Add</button>
+        </div>
+        {repos.length === 0 ? (
+          <p className="px-3 py-1 text-xs text-gray-400">No repos cloned.</p>
+        ) : (
+          repos.map((repo) => (
+            <button key={repo.id} onClick={() => navigate(`/repos/${repo.id}`)}
+              className={`w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 ${
+                location.pathname === `/repos/${repo.id}` ? "bg-blue-50 text-blue-700 font-medium" : "text-gray-700 hover:bg-gray-100"
+              }`}>
+              <span className="text-xs">&#128230;</span>
+              <span className="truncate">{repo.name}</span>
+            </button>
+          ))
+        )}
+        <div className="flex items-center justify-between mt-4 px-2 py-1">
           <span className="text-xs font-semibold text-gray-400 uppercase">Projects</span>
           <button onClick={() => setShowAddProject(true)}
             className="text-xs text-blue-600 hover:text-blue-800">+ Add</button>
@@ -75,6 +97,12 @@ export function Sidebar() {
         <ProjectAddDialog
           onClose={() => setShowAddProject(false)}
           onSuccess={() => setShowAddProject(false)}
+        />
+      )}
+      {showAddRepo && (
+        <RepoAddDialog
+          onClose={() => setShowAddRepo(false)}
+          onSuccess={(repo) => { setShowAddRepo(false); navigate(`/repos/${repo.id}`); }}
         />
       )}
     </aside>
