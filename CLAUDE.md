@@ -411,6 +411,64 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 全局 Rule "Global" 标志 | ResourceCard / PlatformResourceCard / ResourceDetailPage 显示 amber "Global" badge |
 | OpenCode 支持 rules | OpenCode 新增 `rule` mapping（`dir: "rules"`），支持普通 rules 安装/卸载 |
 
+### v0.7.0 Git 仓库管理 — 进行中 (2026-04-11)
+
+**设计文档**：`docs/superpowers/specs/2026-04-11-git-repo-management-design.md` ✅ 已完成
+
+**实现计划**：待编写 `docs/superpowers/plans/2026-04-11-git-repo-management.md`
+
+**功能概述**：
+- 支持从 GitHub 克隆资源仓库到 `~/.s-switch/repos/{repo}/`
+- 仓库资源与本地资源在现有页面统一展示
+- 标记资源来源（显示仓库名标签，如 `[superpowers]`）
+- 支持仓库更新、分支切换、删除等操作
+- 删除仓库时自动卸载已安装的软链接
+
+**设计决策**：
+| 决策项 | 结论 |
+|--------|------|
+| 存储路径 | `~/.s-switch/repos/{repo}/` |
+| 目录结构 | 仓库必须包含 `skills/`、`agents/`、`rules/`、`commands/` 目录 |
+| 元数据存储 | SQLite 新增 `repos` 表 |
+| 资源标记 | Resource 模型新增 `repo_id` 字段 |
+| 侧边栏 | 新增 Git Repos 独立区域（类似 Projects） |
+| 排序规则 | 全局 rule → 其余按名称字母序（不区分来源） |
+| 克隆对话框 | URL（必填）+ 名称（可选，从 URL 解析） |
+| 拉取更新 | 显示本地修改状态，冲突时提示是否放弃本地修改 |
+| 安装方式 | 与 RESOURCES 一致，多平台图标支持 user/project scope |
+
+**当前进度**：
+- [x] 需求收集与 brainstorming
+- [x] 设计规范编写与 review
+- [ ] 实现计划编写（下一步）
+- [ ] 后端实现（git.rs + commands + scanner + db migration）
+- [ ] 前端实现（RepoPage + 对话框 + Sidebar + ResourceCard）
+- [ ] 测试与集成
+
+**新增文件**：
+- `src-tauri/src/git.rs` — Git 操作模块（克隆、拉取、分支切换、状态检测）
+- `src/pages/RepoPage.tsx` — 仓库详情页（信息卡 + 资源手风琴 + 操作按钮）
+- `src/components/repo/RepoAddDialog.tsx` — 克隆仓库对话框
+- `src/components/repo/RepoDeleteDialog.tsx` — 删除确认对话框（列出将卸载的软链接）
+- `src/components/repo/RepoPullDialog.tsx` — 拉取冲突对话框
+- `src/hooks/useRepos.ts` — 仓库相关 TanStack Query hooks
+
+**修改文件**：
+- `src/components/layout/Sidebar.tsx` — 新增 Git Repos 区域 + "+ Add Repo" 按钮
+- `src/components/resource/ResourceCard.tsx` — 显示来源仓库名标签
+- `src/pages/ResourcesPage.tsx` — 排序逻辑更新
+- `src/pages/ResourceDetailPage.tsx` — 显示来源标签
+- `src/lib/types.ts` — 新增 Repo 类型，Resource 新增 repo_id
+- `src/lib/tauri.ts` — 新增 repo 相关 API
+- `src/App.tsx` — 新增 `/repos/:repoId` 路由
+- `src/stores/appStore.ts` — 新增仓库展开状态
+- `src-tauri/src/db.rs` — 新增 repos 表迁移（migration v4）
+- `src-tauri/src/models.rs` — 新增 Repo 模型
+- `src-tauri/src/scanner.rs` — 扫描 repos 目录，附加 repo_id
+- `src-tauri/src/commands.rs` — 新增 7 个 Git commands
+- `src-tauri/src/lib.rs` — 注册新 commands
+- `src-tauri/Cargo.toml` — 新增 `git2` 依赖
+
 ### 待实现功能（路线图）
 
 **v0.6.x — 体验完善**
@@ -424,11 +482,11 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 - 暗色模式
 
 **v0.7+ — 多平台 & MCP**
+- **Git 仓库管理** — 🔄 进行中
 - Codex CLI / Gemini CLI 平台支持
 - ~~智能体管理~~ ✅ 已在 v0.4.0 实现
 - ~~配置文件管理~~ ✅ 已在 v0.5.0 实现（Claude Code）
 - MCP Server 管理
-- GitHub URL 一键导入
 - 系统托盘、国际化
 
 **v1.0 — 完整版本**
