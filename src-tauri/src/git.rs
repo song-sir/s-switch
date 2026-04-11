@@ -128,6 +128,16 @@ where
     Ok(())
 }
 
+/// Get the timestamp of the HEAD commit (approximation of last sync time)
+pub fn get_head_commit_time(repo: &Repository) -> Option<String> {
+    match repo.head().ok() {
+        Ok(head) => head.peel_to_commit().ok().map(|c| {
+            c.time().map(|t| chrono::DateTime::<chrono::Utc, _>::from(t).to_rfc3339())
+        }),
+        Err(_) => None,
+    }
+}
+
 /// Switch to a branch (create local from remote if needed)
 pub fn switch_branch(repo: &Repository, branch: &str) -> Result<(), AppError> {
     let branch_ref = format!("refs/heads/{}", branch);
@@ -157,13 +167,14 @@ pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path) -> Result<
     let repo = open_repo(local_path)?;
     let branch = get_current_branch(&repo)?;
     let (has_changes, changed_files) = get_status(&repo)?;
+    let last_sync = get_head_commit_time(&repo);
     Ok(Repo {
         id: id.to_string(),
         name: name.to_string(),
         url: url.to_string(),
         local_path: local_path.to_string_lossy().to_string(),
         branch,
-        last_sync: None,
+        last_sync,
         has_changes,
         changed_files,
         created_at: String::new(),
