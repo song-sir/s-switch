@@ -28,6 +28,40 @@ function countByCategory(resources: Resource[], category: Category): number {
   return resources.filter((r) => r.category === category).length;
 }
 
+function RepoCategorySection({ repoId, category, resources, platforms, projects }: {
+  repoId: string;
+  category: { key: Category; label: string; color: string; icon: string };
+  resources: Resource[];
+  platforms: { id: string; name: string }[];
+  projects: { id: string; path: string }[];
+}) {
+  const expanded = useAppStore((s) => s.repoExpandedCategories.has(`${repoId}:${category.key}`));
+  const toggleRepoCategory = useAppStore((s) => s.toggleRepoCategory);
+  const expandKey = `${repoId}:${category.key}`;
+  return (
+    <div className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
+      <button
+        onClick={() => toggleRepoCategory(expandKey)}
+        className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium ${category.color} hover:bg-gray-50`}
+      >
+        <div className="flex items-center gap-2">
+          <span>{expanded ? "\u25BC" : "\u25B6"}</span>
+          <span>{category.icon}</span>
+          <span>{category.label}</span>
+          <span className="text-xs text-gray-400">({resources.length})</span>
+        </div>
+      </button>
+      {expanded && (
+        <div className="border-t border-gray-100 bg-white">
+          {resources.map((r) => (
+            <RepoResourceCard key={r.id} resource={r} platforms={platforms} projects={projects} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RepoResourceCard({ resource, platforms, projects }: {
   resource: Resource; platforms: { id: string; name: string }[]; projects: { id: string; path: string }[];
 }) {
@@ -111,7 +145,6 @@ export function RepoPage() {
 
   const { data: platforms = [] } = usePlatforms();
   const { data: projects = [] } = useProjects();
-  const toggleRepoCategory = useAppStore((s) => s.toggleRepoCategory);
 
   const pullMutation = usePullRepo();
   const switchBranchMutation = useSwitchBranch();
@@ -253,33 +286,16 @@ export function RepoPage() {
 
       {/* Resource sections */}
       <div>
-        {CATEGORIES.filter((c) => countByCategory(repoResources, c.key) > 0).map((cat) => {
-          const catResources = repoResources.filter((r) => r.category === cat.key);
-          const expandKey = `${repoId}:${cat.key}`;
-          const expanded = useAppStore((s) => s.repoExpandedCategories.has(expandKey));
-          return (
-            <div key={cat.key} className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
-              <button
-                onClick={() => toggleRepoCategory(expandKey)}
-                className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium ${cat.color} hover:bg-gray-50`}
-              >
-                <div className="flex items-center gap-2">
-                  <span>{expanded ? "\u25BC" : "\u25B6"}</span>
-                  <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
-                  <span className="text-xs text-gray-400">({catResources.length})</span>
-                </div>
-              </button>
-              {expanded && (
-                <div className="border-t border-gray-100 bg-white">
-                  {catResources.map((r) => (
-                    <RepoResourceCard key={r.id} resource={r} platforms={platforms} projects={projects} />
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {CATEGORIES.filter((c) => countByCategory(repoResources, c.key) > 0).map((cat) => (
+          <RepoCategorySection
+            key={cat.key}
+            repoId={repoId!}
+            category={cat}
+            resources={repoResources.filter((r) => r.category === cat.key)}
+            platforms={platforms}
+            projects={projects}
+          />
+        ))}
       </div>
 
       {/* Dialogs */}
