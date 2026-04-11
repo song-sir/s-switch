@@ -2,6 +2,7 @@ mod commands;
 mod config_profile;
 mod db;
 mod error;
+mod git;
 mod models;
 mod platform;
 mod scanner;
