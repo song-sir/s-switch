@@ -30,13 +30,7 @@ pub fn refresh_category(
 #[tauri::command]
 pub fn refresh_all(state: State<'_, AppState>) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
-    let mut all = Vec::new();
-    for cat in &["skill", "agent", "rule", "command"] {
-        let resources =
-            scanner::scan_category_dir(&config.repo_path, cat, None).map_err(|e| e.to_string())?;
-        all.extend(resources);
-    }
-    Ok(all)
+    scanner::scan_all_with_repos(&config.repo_path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -76,6 +70,7 @@ pub fn install_resource(
     platform_id: String,
     scope: String,
     project_path: Option<String>,
+    repo_name: Option<String>,
 ) -> Result<Installation, String> {
     let config = state.config.lock().unwrap();
     let platform_config = config
@@ -84,7 +79,14 @@ pub fn install_resource(
         .ok_or_else(|| format!("Unknown platform: {}", platform_id))?;
 
     let sub_path = platform::sub_path_from_rel(&resource_rel_path);
-    let source = platform::expand_tilde(&config.repo_path).join(&resource_rel_path);
+    let source = if let Some(ref repo) = repo_name {
+        platform::expand_tilde(&config.repo_path)
+            .join("repos")
+            .join(repo)
+            .join(&resource_rel_path)
+    } else {
+        platform::expand_tilde(&config.repo_path).join(&resource_rel_path)
+    };
 
     // Global rule: SONG.md → CLAUDE.md / AGENTS.md at platform root (user scope only)
     let is_global = platform::is_global_rule(platform_config, &category, &resource_name);
@@ -170,10 +172,18 @@ pub fn check_resource_installed(
     resource_rel_path: String,
     category: String,
     project_paths: Vec<ProjectRef>,
+    repo_name: Option<String>,
 ) -> Result<Vec<InstallStatus>, String> {
     let config = state.config.lock().unwrap();
     let sub_path = platform::sub_path_from_rel(&resource_rel_path);
-    let source = platform::expand_tilde(&config.repo_path).join(&resource_rel_path);
+    let source = if let Some(ref repo) = repo_name {
+        platform::expand_tilde(&config.repo_path)
+            .join("repos")
+            .join(repo)
+            .join(&resource_rel_path)
+    } else {
+        platform::expand_tilde(&config.repo_path).join(&resource_rel_path)
+    };
     let mut results = Vec::new();
 
     for (pid, pconfig) in &config.platforms {
@@ -423,4 +433,233 @@ pub fn get_config_meta(
 ) -> Result<crate::models::ConfigMeta, String> {
     let config = state.config.lock().unwrap();
     config_profile::get_meta(&platform_id, &config).map_err(|e| e.to_string())
+}
+
+// ===== Git repo commands =====
+
+#[tauri::command]
+pub fn clone_repo(
+    state: State<'_, AppState>,
+    url: String,
+    name: Option<String>,
+) -> Result<Repo, String> {
+    let config = state.config.lock().unwrap();
+    let repo_name = name.unwrap_or_else(|| crate::git::parse_repo_name(&url));
+    let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
+    let local_path = repos_dir.join(&repo_name);
+    if local_path.exists() {
+        return Err(format!("Repository '{}' already exists", repo_name));
+    }
+    crate::git::clone_repo(&url, &local_path).map_err(|e| e.to_string())?;
+    let id = Uuid::new_v4().to_string();
+    let repo =
+        crate::git::build_repo(&id, &repo_name, &url, &local_path).map_err(|e| e.to_string())?;
+    Ok(Repo {
+        created_at: chrono::Utc::now().to_rfc3339(),
+        ..repo
+    })
+}
+
+#[tauri::command]
+pub fn list_repos(state: State<'_, AppState>) -> Result<Vec<Repo>, String> {
+    let config = state.config.lock().unwrap();
+    let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
+    if !repos_dir.exists() {
+        return Ok(vec![]);
+    }
+    let mut repos = Vec::new();
+    let entries = std::fs::read_dir(&repos_dir).map_err(|e| e.to_string())?;
+    for entry in entries {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+        if path.is_dir() && path.join(".git").exists() {
+            let name = path.file_name().unwrap().to_string_lossy().to_string();
+            let id = name.clone();
+            let url = get_remote_url(&path).unwrap_or_default();
+            let repo =
+                crate::git::build_repo(&id, &name, &url, &path).map_err(|e| e.to_string())?;
+            repos.push(repo);
+        }
+    }
+    Ok(repos)
+}
+
+#[tauri::command]
+pub fn get_repo(state: State<'_, AppState>, repo_id: String) -> Result<Repo, String> {
+    let config = state.config.lock().unwrap();
+    let local_path = platform::expand_tilde(&config.repo_path)
+        .join("repos")
+        .join(&repo_id);
+    let url = get_remote_url(&local_path).unwrap_or_default();
+    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn pull_repo(
+    state: State<'_, AppState>,
+    repo_id: String,
+    force: bool,
+) -> Result<Repo, String> {
+    let config = state.config.lock().unwrap();
+    let local_path = platform::expand_tilde(&config.repo_path)
+        .join("repos")
+        .join(&repo_id);
+    let repo = crate::git::open_repo(&local_path).map_err(|e| e.to_string())?;
+    let branch = crate::git::get_current_branch(&repo).map_err(|e| e.to_string())?;
+    if !force {
+        let (has_changes, changed_files) =
+            crate::git::get_status(&repo).map_err(|e| e.to_string())?;
+        if has_changes {
+            return Err(format!("DIRTY:{}", changed_files.join("\n")));
+        }
+    }
+    crate::git::pull_repo(&repo, &branch).map_err(|e| e.to_string())?;
+    let (has_changes, _) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
+    let url = get_remote_url(&local_path).unwrap_or_default();
+    Ok(Repo {
+        id: repo_id,
+        name: local_path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string(),
+        url,
+        local_path: local_path.to_string_lossy().to_string(),
+        branch,
+        last_sync: Some(chrono::Utc::now().to_rfc3339()),
+        has_changes,
+        created_at: String::new(),
+    })
+}
+
+#[tauri::command]
+pub fn switch_branch(
+    state: State<'_, AppState>,
+    repo_id: String,
+    branch: String,
+) -> Result<Repo, String> {
+    let config = state.config.lock().unwrap();
+    let local_path = platform::expand_tilde(&config.repo_path)
+        .join("repos")
+        .join(&repo_id);
+    let repo = crate::git::open_repo(&local_path).map_err(|e| e.to_string())?;
+    crate::git::switch_branch(&repo, &branch).map_err(|e| e.to_string())?;
+    let (has_changes, _) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
+    let url = get_remote_url(&local_path).unwrap_or_default();
+    Ok(Repo {
+        id: repo_id,
+        name: local_path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string(),
+        url,
+        local_path: local_path.to_string_lossy().to_string(),
+        branch,
+        last_sync: None,
+        has_changes,
+        created_at: String::new(),
+    })
+}
+
+#[tauri::command]
+pub fn get_repo_branches(
+    state: State<'_, AppState>,
+    repo_id: String,
+) -> Result<Vec<String>, String> {
+    let config = state.config.lock().unwrap();
+    let local_path = platform::expand_tilde(&config.repo_path)
+        .join("repos")
+        .join(&repo_id);
+    let repo = crate::git::open_repo(&local_path).map_err(|e| e.to_string())?;
+    crate::git::get_branches(&repo).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_repo(state: State<'_, AppState>, repo_id: String) -> Result<(), String> {
+    let config = state.config.lock().unwrap();
+    let local_path = platform::expand_tilde(&config.repo_path)
+        .join("repos")
+        .join(&repo_id);
+
+    // 1. Find and remove all installed symlinks from this repo
+    let repo_resources =
+        scanner::scan_repo_resources(&local_path, &repo_id).map_err(|e| e.to_string())?;
+    for resource in &repo_resources {
+        for (pid, pconfig) in &config.platforms {
+            let is_global = platform::is_global_rule(pconfig, &resource.category, &resource.name);
+            if !is_global && !pconfig.mappings.contains_key(&resource.category) {
+                continue;
+            }
+            let sub_path = platform::sub_path_from_rel(&resource.rel_path);
+            let source = local_path.join(&resource.rel_path);
+            let user_target = if is_global {
+                platform::resolve_global_rule_target(pconfig, "user", None)
+                    .map_err(|e| e.to_string())?
+            } else {
+                platform::resolve_target_path(pconfig, &resource.category, sub_path, "user", None)
+                    .map_err(|e| e.to_string())?
+            };
+            if matches!(
+                symlink::check_target(&user_target, &source),
+                symlink::LinkCheck::AlreadyLinked
+            ) {
+                let _ = symlink::remove_link(&user_target);
+            }
+        }
+    }
+
+    // 2. Remove repo directory
+    std::fs::remove_dir_all(&local_path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_repo_installations(
+    state: State<'_, AppState>,
+    repo_id: String,
+) -> Result<Vec<RepoInstallation>, String> {
+    let config = state.config.lock().unwrap();
+    let local_path = platform::expand_tilde(&config.repo_path)
+        .join("repos")
+        .join(&repo_id);
+    let repo_resources =
+        scanner::scan_repo_resources(&local_path, &repo_id).map_err(|e| e.to_string())?;
+    let mut installations = Vec::new();
+    for resource in &repo_resources {
+        let sub_path = platform::sub_path_from_rel(&resource.rel_path);
+        let source = local_path.join(&resource.rel_path);
+        for (pid, pconfig) in &config.platforms {
+            let is_global = platform::is_global_rule(pconfig, &resource.category, &resource.name);
+            if !is_global && !pconfig.mappings.contains_key(&resource.category) {
+                continue;
+            }
+            let user_target = if is_global {
+                platform::resolve_global_rule_target(pconfig, "user", None)
+                    .map_err(|e| e.to_string())?
+            } else {
+                platform::resolve_target_path(pconfig, &resource.category, sub_path, "user", None)
+                    .map_err(|e| e.to_string())?
+            };
+            if matches!(
+                symlink::check_target(&user_target, &source),
+                symlink::LinkCheck::AlreadyLinked
+            ) {
+                installations.push(RepoInstallation {
+                    resource_name: resource.name.clone(),
+                    platform: pid.clone(),
+                    scope: "user".to_string(),
+                    project_id: None,
+                    symlink_path: user_target.to_string_lossy().to_string(),
+                });
+            }
+        }
+    }
+    Ok(installations)
+}
+
+fn get_remote_url(local_path: &std::path::Path) -> Option<String> {
+    let repo = git2::Repository::open(local_path).ok()?;
+    let remote = repo.find_remote("origin").ok()?;
+    Some(remote.url()?.to_string())
 }

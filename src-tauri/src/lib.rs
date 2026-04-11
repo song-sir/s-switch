@@ -51,6 +51,15 @@ pub fn run() {
             commands::delete_config_profile,
             commands::apply_config_profile,
             commands::get_config_meta,
+            // Git repo commands
+            commands::clone_repo,
+            commands::list_repos,
+            commands::get_repo,
+            commands::pull_repo,
+            commands::switch_branch,
+            commands::get_repo_branches,
+            commands::delete_repo,
+            commands::get_repo_installations,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
