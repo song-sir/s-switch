@@ -8,6 +8,7 @@ export interface Resource {
   children: Resource[] | null;
   mtime: number | null;
   scanned_at: string | null;
+  repo_id: string | null;
 }
 
 export interface Installation {
@@ -93,4 +94,23 @@ export interface ConfigMeta {
   active_profile: string;
   config_file: string;
   config_path: string;
+}
+
+export interface Repo {
+  id: string;
+  name: string;
+  url: string;
+  local_path: string;
+  branch: string;
+  last_sync: string | null;
+  has_changes: boolean;
+  created_at: string;
+}
+
+export interface RepoInstallation {
+  resource_name: string;
+  platform: string;
+  scope: string;
+  project_id: string | null;
+  symlink_path: string;
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus, ConfigProfile, ConfigMeta } from "./types";
+import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus, ConfigProfile, ConfigMeta, Repo, RepoInstallation } from "./types";
 
 export const api = {
   scanCategory: (category: string) => invoke<Resource[]>("scan_category", { category }),
@@ -10,11 +10,11 @@ export const api = {
   deleteResource: (relPath: string) => invoke<void>("delete_resource", { relPath }),
   installResource: (params: {
     resourceName: string; resourceRelPath: string; resourceIsDir: boolean;
-    category: string; platformId: string; scope: string; projectPath?: string;
+    category: string; platformId: string; scope: string; projectPath?: string; repoName?: string;
   }) => invoke<Installation>("install_resource", params),
   uninstallResource: (symlinkPath: string) => invoke<void>("uninstall_resource", { symlinkPath }),
-  checkResourceInstalled: (resourceName: string, resourceRelPath: string, category: string, projectPaths: ProjectRef[]) =>
-    invoke<InstallStatus[]>("check_resource_installed", { resourceName, resourceRelPath, category, projectPaths }),
+  checkResourceInstalled: (resourceName: string, resourceRelPath: string, category: string, projectPaths: ProjectRef[], repoName?: string) =>
+    invoke<InstallStatus[]>("check_resource_installed", { resourceName, resourceRelPath, category, projectPaths, repoName: repoName ?? null }),
   registerProject: (name: string, path: string, description?: string) =>
     invoke<Project>("register_project", { name, path, description: description ?? null }),
   importFromLocal: (sourcePath: string, category: string) => invoke<string>("import_from_local", { sourcePath, category }),
@@ -37,4 +37,19 @@ export const api = {
     invoke<void>("apply_config_profile", { platformId, profileName }),
   getConfigMeta: (platformId: string) =>
     invoke<ConfigMeta>("get_config_meta", { platformId }),
+  // Git repo commands
+  cloneRepo: (url: string, name?: string) =>
+    invoke<Repo>("clone_repo", { url, name: name ?? null }),
+  listRepos: () => invoke<Repo[]>("list_repos"),
+  getRepo: (repoId: string) => invoke<Repo>("get_repo", { repoId }),
+  pullRepo: (repoId: string, force: boolean) =>
+    invoke<Repo>("pull_repo", { repoId, force }),
+  switchBranch: (repoId: string, branch: string) =>
+    invoke<Repo>("switch_branch", { repoId, branch }),
+  getRepoBranches: (repoId: string) =>
+    invoke<string[]>("get_repo_branches", { repoId }),
+  deleteRepo: (repoId: string) =>
+    invoke<void>("delete_repo", { repoId }),
+  getRepoInstallations: (repoId: string) =>
+    invoke<RepoInstallation[]>("get_repo_installations", { repoId }),
 };
