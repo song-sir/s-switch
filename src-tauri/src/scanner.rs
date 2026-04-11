@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 use uuid::Uuid;
 
-pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource>, AppError> {
+pub fn scan_category_dir(repo_path: &str, category: &str, repo_id: Option<&str>) -> Result<Vec<Resource>, AppError> {
     let repo = expand_tilde(repo_path);
     let category_dir = repo.join(category_to_dirname(category));
 
@@ -36,7 +36,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
-                        repo_id: None,
+                        repo_id: repo_id.map(|s| s.to_string()),
                     });
                 }
             }
@@ -60,7 +60,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
-                        repo_id: None,
+                        repo_id: repo_id.map(|s| s.to_string()),
                     });
                 }
             }
@@ -93,7 +93,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                                     children: None,
                                     mtime: get_mtime(&sp),
                                     scanned_at: Some(now.clone()),
-                                    repo_id: None,
+                                    repo_id: repo_id.map(|s| s.to_string()),
                                 });
                             }
                         }
@@ -109,7 +109,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: if children.is_empty() { None } else { Some(children) },
                         mtime,
                         scanned_at: Some(now.clone()),
-                        repo_id: None,
+                        repo_id: repo_id.map(|s| s.to_string()),
                     });
                 } else if path.is_file() && path.extension().map_or(false, |ext| ext == "md") {
                     // File rule: single .md file
@@ -127,7 +127,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
-                        repo_id: None,
+                        repo_id: repo_id.map(|s| s.to_string()),
                     });
                 }
             }
@@ -151,7 +151,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
-                        repo_id: None,
+                        repo_id: repo_id.map(|s| s.to_string()),
                     });
                 }
             }
@@ -211,4 +211,44 @@ fn get_dir_mtime(path: &Path) -> Option<i64> {
         }
     }
     max_mtime
+}
+
+/// Scan all resources in a git repo directory
+pub fn scan_repo_resources(repo_dir: &std::path::Path, repo_id: &str) -> Result<Vec<Resource>, AppError> {
+    let mut all = Vec::new();
+    for cat in &["skill", "agent", "rule", "command"] {
+        let repo_path_str = repo_dir.to_string_lossy();
+        let resources = scan_category_dir(&repo_path_str, cat, Some(repo_id))?;
+        all.extend(resources);
+    }
+    Ok(all)
+}
+
+/// Scan all local + repo resources. Returns combined list.
+pub fn scan_all_with_repos(base_path: &str) -> Result<Vec<Resource>, AppError> {
+    let mut all = Vec::new();
+
+    // 1. Scan local resources
+    for cat in &["skill", "agent", "rule", "command"] {
+        let resources = scan_category_dir(base_path, cat, None)?;
+        all.extend(resources);
+    }
+
+    // 2. Scan repos directory
+    let repos_dir = crate::platform::expand_tilde(base_path).join("repos");
+    if repos_dir.exists() {
+        if let Ok(entries) = std::fs::read_dir(&repos_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() && path.join(".git").exists() {
+                    let repo_name = path.file_name().unwrap().to_string_lossy().to_string();
+                    let repo_id = repo_name.clone();
+                    let repo_resources = scan_repo_resources(&path, &repo_id)?;
+                    all.extend(repo_resources);
+                }
+            }
+        }
+    }
+
+    Ok(all)
 }

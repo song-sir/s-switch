@@ -15,7 +15,7 @@ pub struct AppState {
 #[tauri::command]
 pub fn scan_category(state: State<'_, AppState>, category: String) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
-    scanner::scan_category_dir(&config.repo_path, &category).map_err(|e| e.to_string())
+    scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -24,7 +24,7 @@ pub fn refresh_category(
     category: String,
 ) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
-    scanner::scan_category_dir(&config.repo_path, &category).map_err(|e| e.to_string())
+    scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -33,7 +33,7 @@ pub fn refresh_all(state: State<'_, AppState>) -> Result<Vec<Resource>, String> 
     let mut all = Vec::new();
     for cat in &["skill", "agent", "rule", "command"] {
         let resources =
-            scanner::scan_category_dir(&config.repo_path, cat).map_err(|e| e.to_string())?;
+            scanner::scan_category_dir(&config.repo_path, cat, None).map_err(|e| e.to_string())?;
         all.extend(resources);
     }
     Ok(all)
