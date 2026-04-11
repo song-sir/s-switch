@@ -65,5 +65,22 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: "ALTER TABLE projects ADD COLUMN description TEXT;",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "add_repos_table",
+            sql: r#"
+                CREATE TABLE IF NOT EXISTS repos (
+                    id          TEXT PRIMARY KEY,
+                    name        TEXT UNIQUE NOT NULL,
+                    url         TEXT NOT NULL,
+                    local_path  TEXT NOT NULL,
+                    branch      TEXT NOT NULL DEFAULT 'main',
+                    last_sync   TEXT,
+                    has_changes INTEGER DEFAULT 0,
+                    created_at  TEXT
+                );
+            "#,
+            kind: MigrationKind::Up,
+        },
     ]
 }

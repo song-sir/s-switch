@@ -110,7 +110,7 @@ pub fn save_config(config: &AppConfig) -> Result<(), AppError> {
 
 pub fn ensure_repo_dirs(config: &AppConfig) -> Result<(), AppError> {
     let repo = expand_tilde(&config.repo_path);
-    for dir in &["skills", "agents", "rules", "commands"] {
+    for dir in &["skills", "agents", "rules", "commands", "repos"] {
         fs::create_dir_all(repo.join(dir))?;
     }
     Ok(())

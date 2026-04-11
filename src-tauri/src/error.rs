@@ -9,6 +9,7 @@ pub enum AppError {
     Import(String),
     Io(String),
     Db(String),
+    Git(String),
 }
 
 impl std::fmt::Display for AppError {
@@ -21,6 +22,7 @@ impl std::fmt::Display for AppError {
             AppError::Import(msg) => write!(f, "Import error: {}", msg),
             AppError::Io(msg) => write!(f, "IO error: {}", msg),
             AppError::Db(msg) => write!(f, "Database error: {}", msg),
+            AppError::Git(msg) => write!(f, "Git error: {}", msg),
         }
     }
 }

@@ -36,6 +36,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
+                        repo_id: None,
                     });
                 }
             }
@@ -59,6 +60,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
+                        repo_id: None,
                     });
                 }
             }
@@ -91,6 +93,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                                     children: None,
                                     mtime: get_mtime(&sp),
                                     scanned_at: Some(now.clone()),
+                                    repo_id: None,
                                 });
                             }
                         }
@@ -106,6 +109,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: if children.is_empty() { None } else { Some(children) },
                         mtime,
                         scanned_at: Some(now.clone()),
+                        repo_id: None,
                     });
                 } else if path.is_file() && path.extension().map_or(false, |ext| ext == "md") {
                     // File rule: single .md file
@@ -123,6 +127,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
+                        repo_id: None,
                     });
                 }
             }
@@ -146,6 +151,7 @@ pub fn scan_category_dir(repo_path: &str, category: &str) -> Result<Vec<Resource
                         children: None,
                         mtime,
                         scanned_at: Some(now.clone()),
+                        repo_id: None,
                     });
                 }
             }

@@ -12,6 +12,8 @@ pub struct Resource {
     pub children: Option<Vec<Resource>>,
     pub mtime: Option<i64>,
     pub scanned_at: Option<String>,
+    #[serde(default)]
+    pub repo_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -123,4 +125,25 @@ pub struct ConfigMeta {
     pub active_profile: String,
     pub config_file: String,
     pub config_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Repo {
+    pub id: String,
+    pub name: String,
+    pub url: String,
+    pub local_path: String,
+    pub branch: String,
+    pub last_sync: Option<String>,
+    pub has_changes: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RepoInstallation {
+    pub resource_name: String,
+    pub platform: String,
+    pub scope: String,
+    pub project_id: Option<String>,
+    pub symlink_path: String,
 }
