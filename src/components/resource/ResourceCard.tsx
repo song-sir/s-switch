@@ -64,6 +64,9 @@ export function ResourceCard({ resource }: ResourceCardProps) {
             {isGlobal && (
               <span className="text-xs px-1.5 py-0.5 rounded whitespace-nowrap bg-amber-100 text-amber-700">Global</span>
             )}
+            {resource.repo_id && !isGlobal && (
+              <span className="text-xs px-1.5 py-0.5 rounded whitespace-nowrap bg-gray-100 text-gray-500">[{resource.repo_id}]</span>
+            )}
             {hasChildren && (
               <span className="text-xs text-gray-400">
                 {resource.children!.length} files

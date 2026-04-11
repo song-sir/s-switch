@@ -163,6 +163,9 @@ export function ResourceDetailPage() {
         {isGlobalRule && (
           <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-700">Global</span>
         )}
+        {resource.repo_id && (
+          <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">[{resource.repo_id}]</span>
+        )}
       </div>
 
       {/* Install Management */}
