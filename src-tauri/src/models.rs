@@ -136,6 +136,7 @@ pub struct Repo {
     pub branch: String,
     pub last_sync: Option<String>,
     pub has_changes: bool,
+    pub changed_files: Vec<String>,
     pub created_at: String,
 }
 

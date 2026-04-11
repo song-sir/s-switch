@@ -11,9 +11,35 @@ pub fn parse_repo_name(url: &str) -> String {
     name.to_string()
 }
 
+#[derive(Clone, serde::Serialize)]
+pub struct CloneProgress {
+    pub received_bytes: usize,
+    pub total_bytes: usize,
+}
+
 /// Clone a repository
-pub fn clone_repo(url: &str, local_path: &Path) -> Result<Repository, AppError> {
-    Repository::clone(url, local_path).map_err(|e| AppError::Git(format!("Clone failed: {}", e)))
+pub fn clone_repo<F>(url: &str, local_path: &Path, on_progress: F) -> Result<Repository, AppError>
+where
+    F: Fn(CloneProgress),
+{
+    let mut callbacks = git2::RemoteCallbacks::new();
+    callbacks.credentials(|_url, _username_from_url, _allowed| {
+        git2::Cred::default()
+    });
+    callbacks.transfer_progress(|stats| {
+        on_progress(CloneProgress {
+            received_bytes: stats.received_objects() * 1000 + stats.indexed_objects(),
+            total_bytes: stats.total_objects() * 1000,
+        });
+        true
+    });
+
+    let mut fetch_opts = git2::FetchOptions::new();
+    fetch_opts.remote_callbacks(callbacks);
+
+    let mut builder = git2::build::RepoBuilder::new();
+    builder.fetch_options(fetch_opts);
+    builder.clone(url, local_path).map_err(|e| AppError::Git(format!("Clone failed: {}", e)))
 }
 
 /// Open an existing repository
@@ -60,7 +86,10 @@ pub fn get_status(repo: &Repository) -> Result<(bool, Vec<String>), AppError> {
 }
 
 /// Pull updates: fetch + reset --hard to origin/branch
-pub fn pull_repo(repo: &Repository, branch: &str) -> Result<(), AppError> {
+pub fn pull_repo<F>(repo: &Repository, branch: &str, on_progress: F) -> Result<(), AppError>
+where
+    F: Fn(CloneProgress),
+{
     let refspec = format!("refs/heads/{}:refs/remotes/origin/{}", branch, branch);
     let mut remote = repo
         .find_remote("origin")
@@ -69,6 +98,13 @@ pub fn pull_repo(repo: &Repository, branch: &str) -> Result<(), AppError> {
     let mut callbacks = git2::RemoteCallbacks::new();
     callbacks.credentials(|_url, _username_from_url, _allowed| {
         git2::Cred::default()
+    });
+    callbacks.transfer_progress(|stats| {
+        on_progress(CloneProgress {
+            received_bytes: stats.received_objects() * 1000 + stats.indexed_objects(),
+            total_bytes: stats.total_objects() * 1000,
+        });
+        true
     });
 
     let mut fetch_options = git2::FetchOptions::new();
@@ -120,7 +156,7 @@ pub fn switch_branch(repo: &Repository, branch: &str) -> Result<(), AppError> {
 pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path) -> Result<Repo, AppError> {
     let repo = open_repo(local_path)?;
     let branch = get_current_branch(&repo)?;
-    let (has_changes, _) = get_status(&repo)?;
+    let (has_changes, changed_files) = get_status(&repo)?;
     Ok(Repo {
         id: id.to_string(),
         name: name.to_string(),
@@ -129,6 +165,7 @@ pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path) -> Result<
         branch,
         last_sync: None,
         has_changes,
+        changed_files,
         created_at: String::new(),
     })
 }

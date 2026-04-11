@@ -5,7 +5,7 @@ use crate::scanner;
 use crate::symlink;
 use std::fs;
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{Emitter, State};
 use uuid::Uuid;
 
 pub struct AppState {
@@ -439,6 +439,7 @@ pub fn get_config_meta(
 
 #[tauri::command]
 pub fn clone_repo(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     url: String,
     name: Option<String>,
@@ -450,10 +451,13 @@ pub fn clone_repo(
     if local_path.exists() {
         return Err(format!("Repository '{}' already exists", repo_name));
     }
-    crate::git::clone_repo(&url, &local_path).map_err(|e| e.to_string())?;
-    let id = Uuid::new_v4().to_string();
+    let app_handle = app.clone();
+    crate::git::clone_repo(&url, &local_path, move |progress| {
+        let _ = app_handle.emit("clone-progress", progress);
+    })
+    .map_err(|e| e.to_string())?;
     let repo =
-        crate::git::build_repo(&id, &repo_name, &url, &local_path).map_err(|e| e.to_string())?;
+        crate::git::build_repo(&repo_name, &repo_name, &url, &local_path).map_err(|e| e.to_string())?;
     Ok(Repo {
         created_at: chrono::Utc::now().to_rfc3339(),
         ..repo
@@ -496,6 +500,7 @@ pub fn get_repo(state: State<'_, AppState>, repo_id: String) -> Result<Repo, Str
 
 #[tauri::command]
 pub fn pull_repo(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     repo_id: String,
     force: bool,
@@ -513,8 +518,12 @@ pub fn pull_repo(
             return Err(format!("DIRTY:{}", changed_files.join("\n")));
         }
     }
-    crate::git::pull_repo(&repo, &branch).map_err(|e| e.to_string())?;
-    let (has_changes, _) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
+    let app_handle = app.clone();
+    crate::git::pull_repo(&repo, &branch, move |progress| {
+        let _ = app_handle.emit("pull-progress", progress);
+    })
+    .map_err(|e| e.to_string())?;
+    let (has_changes, changed_files) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
     let url = get_remote_url(&local_path).unwrap_or_default();
     Ok(Repo {
         id: repo_id,
@@ -528,6 +537,7 @@ pub fn pull_repo(
         branch,
         last_sync: Some(chrono::Utc::now().to_rfc3339()),
         has_changes,
+        changed_files,
         created_at: String::new(),
     })
 }
@@ -544,7 +554,7 @@ pub fn switch_branch(
         .join(&repo_id);
     let repo = crate::git::open_repo(&local_path).map_err(|e| e.to_string())?;
     crate::git::switch_branch(&repo, &branch).map_err(|e| e.to_string())?;
-    let (has_changes, _) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
+    let (has_changes, changed_files) = crate::git::get_status(&repo).map_err(|e| e.to_string())?;
     let url = get_remote_url(&local_path).unwrap_or_default();
     Ok(Repo {
         id: repo_id,
@@ -558,6 +568,7 @@ pub fn switch_branch(
         branch,
         last_sync: None,
         has_changes,
+        changed_files,
         created_at: String::new(),
     })
 }
