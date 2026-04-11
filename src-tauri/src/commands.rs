@@ -15,7 +15,24 @@ pub struct AppState {
 #[tauri::command]
 pub fn scan_category(state: State<'_, AppState>, category: String) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
-    scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())
+    let mut resources = scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())?;
+    // Also scan repos
+    let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
+    if repos_dir.exists() {
+        if let Ok(entries) = std::fs::read_dir(&repos_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() && path.join(".git").exists() {
+                    let repo_name = path.file_name().unwrap().to_string_lossy().to_string();
+                    let repo_resources = scanner::scan_category_dir(
+                        &path.to_string_lossy(), &category, Some(&repo_name),
+                    ).map_err(|e| e.to_string())?;
+                    resources.extend(repo_resources);
+                }
+            }
+        }
+    }
+    Ok(resources)
 }
 
 #[tauri::command]
@@ -24,7 +41,24 @@ pub fn refresh_category(
     category: String,
 ) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
-    scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())
+    let mut resources = scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())?;
+    // Also scan repos
+    let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
+    if repos_dir.exists() {
+        if let Ok(entries) = std::fs::read_dir(&repos_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() && path.join(".git").exists() {
+                    let repo_name = path.file_name().unwrap().to_string_lossy().to_string();
+                    let repo_resources = scanner::scan_category_dir(
+                        &path.to_string_lossy(), &category, Some(&repo_name),
+                    ).map_err(|e| e.to_string())?;
+                    resources.extend(repo_resources);
+                }
+            }
+        }
+    }
+    Ok(resources)
 }
 
 #[tauri::command]
@@ -34,9 +68,13 @@ pub fn refresh_all(state: State<'_, AppState>) -> Result<Vec<Resource>, String> 
 }
 
 #[tauri::command]
-pub fn preview_resource(state: State<'_, AppState>, rel_path: String) -> Result<String, String> {
+pub fn preview_resource(state: State<'_, AppState>, rel_path: String, repo_name: Option<String>) -> Result<String, String> {
     let config = state.config.lock().unwrap();
-    let full_path = platform::expand_tilde(&config.repo_path).join(&rel_path);
+    let full_path = if let Some(ref repo) = repo_name {
+        platform::expand_tilde(&config.repo_path).join("repos").join(repo).join(&rel_path)
+    } else {
+        platform::expand_tilde(&config.repo_path).join(&rel_path)
+    };
     if full_path.is_dir() {
         let skill_md = full_path.join("SKILL.md");
         if skill_md.exists() {
@@ -338,9 +376,14 @@ pub fn save_resource_content(
     state: State<'_, AppState>,
     rel_path: String,
     content: String,
+    repo_name: Option<String>,
 ) -> Result<(), String> {
     let config = state.config.lock().unwrap();
-    let full_path = platform::expand_tilde(&config.repo_path).join(&rel_path);
+    let full_path = if let Some(ref repo) = repo_name {
+        platform::expand_tilde(&config.repo_path).join("repos").join(repo).join(&rel_path)
+    } else {
+        platform::expand_tilde(&config.repo_path).join(&rel_path)
+    };
     if !full_path.exists() {
         return Err(format!("Resource file not found: {}", rel_path));
     }
@@ -460,6 +503,7 @@ pub fn clone_repo(
         crate::git::build_repo(&repo_name, &repo_name, &url, &local_path).map_err(|e| e.to_string())?;
     Ok(Repo {
         created_at: chrono::Utc::now().to_rfc3339(),
+        last_sync: Some(chrono::Utc::now().to_rfc3339()),
         ..repo
     })
 }
