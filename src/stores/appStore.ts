@@ -26,6 +26,9 @@ interface AppState {
   toast: { message: string; type: "success" | "error" } | null;
   showToast: (message: string, type: "success" | "error") => void;
   clearToast: () => void;
+  // Track which categories are expanded on repo pages (key: "repoId:category")
+  repoExpandedCategories: Set<string>;
+  toggleRepoCategory: (key: string) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -72,4 +75,12 @@ export const useAppStore = create<AppState>((set) => ({
     setTimeout(() => set({ toast: null }), 3000);
   },
   clearToast: () => set({ toast: null }),
+  repoExpandedCategories: new Set(),
+  toggleRepoCategory: (key) =>
+    set((state) => {
+      const next = new Set(state.repoExpandedCategories);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return { repoExpandedCategories: next };
+    }),
 }));
