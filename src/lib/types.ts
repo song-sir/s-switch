@@ -104,6 +104,7 @@ export interface Repo {
   branch: string;
   last_sync: string | null;
   has_changes: boolean;
+  changed_files: string[];
   created_at: string;
 }
 

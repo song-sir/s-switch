@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../../stores/appStore";
 import { useCloneRepo } from "../../hooks/useRepos";
 import type { Repo } from "../../lib/types";
@@ -18,6 +19,7 @@ interface Props {
 export function RepoAddDialog({ onClose, onSuccess }: Props) {
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
+  const [cloneProgress, setCloneProgress] = useState<{ received: number; total: number } | null>(null);
   const cloneMutation = useCloneRepo();
   const showToast = useAppStore((s) => s.showToast);
 
@@ -27,13 +29,21 @@ export function RepoAddDialog({ onClose, onSuccess }: Props) {
 
   const handleClone = async () => {
     if (!url.trim()) return;
+    setCloneProgress({ received: 0, total: 1 });
+    const unlisten = await listen<{ received_bytes: number; total_bytes: number }>("clone-progress", (event) => {
+      setCloneProgress({ received: event.payload.received_bytes, total: Math.max(event.payload.total_bytes, 1) });
+    });
     try {
       const repo = await cloneMutation.mutateAsync({ url: url.trim(), name: name.trim() || undefined });
       showToast(`Repository '${repo.name}' cloned successfully`, "success");
+      setCloneProgress(null);
+      unlisten();
       onSuccess(repo);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
       showToast(`Clone failed: ${msg}`, "error");
+      setCloneProgress(null);
+      unlisten();
     }
   };
 
@@ -47,7 +57,8 @@ export function RepoAddDialog({ onClose, onSuccess }: Props) {
             <input
               type="text" value={url} onChange={(e) => setUrl(e.target.value)}
               placeholder="https://github.com/user/repo"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={cloneMutation.isPending}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
               onKeyDown={(e) => e.key === "Enter" && handleClone()}
             />
           </div>
@@ -56,14 +67,15 @@ export function RepoAddDialog({ onClose, onSuccess }: Props) {
             <input
               type="text" value={name} onChange={(e) => setName(e.target.value)}
               placeholder="Auto-extracted from URL"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={cloneMutation.isPending}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
               onKeyDown={(e) => e.key === "Enter" && handleClone()}
             />
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-5">
-          <button onClick={onClose}
-            className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50">
+          <button onClick={onClose} disabled={cloneMutation.isPending}
+            className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
             Cancel
           </button>
           <button onClick={handleClone} disabled={!url.trim() || cloneMutation.isPending}
@@ -71,6 +83,20 @@ export function RepoAddDialog({ onClose, onSuccess }: Props) {
             {cloneMutation.isPending ? "Cloning..." : "Clone"}
           </button>
         </div>
+        {cloneProgress && (
+          <div className="mt-3">
+            <div className="flex justify-between text-xs text-gray-500 mb-1">
+              <span>Cloning...</span>
+              <span>{Math.round((cloneProgress.received / cloneProgress.total) * 100)}%</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div
+                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                style={{ width: `${Math.min((cloneProgress.received / cloneProgress.total) * 100, 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { Header } from "../components/layout/Header";
-import { ResourceCard } from "../components/resource/ResourceCard";
+import { PlatformIcon } from "../components/resource/PlatformIcon";
 import { RepoDeleteDialog } from "../components/repo/RepoDeleteDialog";
 import { RepoPullDialog } from "../components/repo/RepoPullDialog";
 import {
@@ -9,6 +10,10 @@ import {
   useGetRepoBranches,
 } from "../hooks/useRepos";
 import { useResources } from "../hooks/useResources";
+import {
+  usePlatforms, useInstallResource, useUninstallResource, useResourceInstallStatus,
+} from "../hooks/useInstallations";
+import { useProjects } from "../hooks/useProjects";
 import { useAppStore } from "../stores/appStore";
 import type { Category, Resource } from "../lib/types";
 
@@ -23,6 +28,77 @@ function countByCategory(resources: Resource[], category: Category): number {
   return resources.filter((r) => r.category === category).length;
 }
 
+function RepoResourceCard({ resource, platforms, projects }: {
+  resource: Resource; platforms: { id: string; name: string }[]; projects: { id: string; path: string }[];
+}) {
+  const navigate = useNavigate();
+  const projectRefs = projects.map((p) => ({ id: p.id, path: p.path }));
+  const { data: statuses = [] } = useResourceInstallStatus(
+    resource.name, resource.rel_path, resource.category, projectRefs
+  );
+
+  const installMutation = useInstallResource();
+  const uninstallMutation = useUninstallResource();
+  const showToast = useAppStore((s) => s.showToast);
+
+  const handleInstall = async (platformId: string) => {
+    try {
+      await installMutation.mutateAsync({
+        resourceName: resource.name,
+        resourceRelPath: resource.rel_path,
+        resourceIsDir: resource.is_dir,
+        category: resource.category,
+        platformId,
+        scope: "user",
+      });
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : String(e);
+      showToast(msg, "error");
+    }
+  };
+
+  const handleUninstall = async (symlinkPath: string) => {
+    try {
+      await uninstallMutation.mutateAsync({ symlinkPath });
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : String(e);
+      showToast(msg, "error");
+    }
+  };
+
+  const isInstalled = (platformId: string) =>
+    statuses.some((s) => s.platform === platformId && s.scope === "user" && s.installed);
+
+  return (
+    <div
+      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 border-t border-gray-100 cursor-pointer"
+      onClick={() => navigate(`/resources/detail/${resource.category}/${encodeURIComponent(resource.name)}`)}
+    >
+      <div className="min-w-0 flex-1">
+        <span className="text-sm">{resource.name}</span>
+        {resource.description && (
+          <p className="text-xs text-gray-400 truncate">{resource.description}</p>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        {platforms.map((p) => {
+          const installed = isInstalled(p.id);
+          const userStatus = statuses.find((s) => s.platform === p.id && s.scope === "user");
+          return (
+            <PlatformIcon
+              key={p.id}
+              platformId={p.id}
+              platformName={p.name}
+              active={installed}
+              onClick={() => installed && userStatus ? handleUninstall(userStatus.symlink_path) : handleInstall(p.id)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function RepoPage() {
   const { repoId } = useParams<{ repoId: string }>();
   const navigate = useNavigate();
@@ -32,6 +108,10 @@ export function RepoPage() {
   const { data: branches = [] } = useGetRepoBranches(repoId ?? "");
   const { data: resources = [] } = useResources("all");
   const repoResources = resources.filter((r) => r.repo_id === repoId);
+
+  const { data: platforms = [] } = usePlatforms();
+  const { data: projects = [] } = useProjects();
+  const toggleRepoCategory = useAppStore((s) => s.toggleRepoCategory);
 
   const pullMutation = usePullRepo();
   const switchBranchMutation = useSwitchBranch();
@@ -103,7 +183,7 @@ export function RepoPage() {
               className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
               {pullMutation.isPending ? "Pulling..." : "Pull"}
             </button>
-            <button onClick={() => window.open(repo.url, "_blank")}
+            <button onClick={() => openUrl(repo.url)}
               className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">
               GitHub
             </button>
@@ -117,6 +197,10 @@ export function RepoPage() {
 
       {/* Info card */}
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-6 space-y-2">
+        <div className="flex items-center gap-2 mb-2">
+          <h2 className="text-lg font-semibold">{repo.name}</h2>
+          <span className="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">Git Repo</span>
+        </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div>
             <span className="text-gray-500">URL</span>
@@ -147,8 +231,12 @@ export function RepoPage() {
           <div>
             <span className="text-gray-500">Status</span>
             <p className={`text-xs ${repo.has_changes ? "text-amber-600" : "text-green-600"}`}>
-              {repo.has_changes ? "\u25CF Modified" : "\u25CF Clean"}
+              {repo.has_changes ? `\u25CF ${repo.changed_files.length} modified files` : "\u25CF Clean"}
             </p>
+          </div>
+          <div>
+            <span className="text-gray-500">Last Sync</span>
+            <p className="text-xs">{repo.last_sync ? new Date(repo.last_sync).toLocaleString() : "Never"}</p>
           </div>
           <div className="col-span-2">
             <span className="text-gray-500">Resources</span>
@@ -165,20 +253,33 @@ export function RepoPage() {
 
       {/* Resource sections */}
       <div>
-        {CATEGORIES.filter((c) => countByCategory(repoResources, c.key) > 0).map((cat) => (
-          <div key={cat.key} className="mt-4">
-            <div className={`flex items-center gap-2 text-sm font-medium ${cat.color}`}>
-              <span>{cat.icon}</span>
-              <span>{cat.label}</span>
-              <span className="text-xs text-gray-400">({countByCategory(repoResources, cat.key)})</span>
+        {CATEGORIES.filter((c) => countByCategory(repoResources, c.key) > 0).map((cat) => {
+          const catResources = repoResources.filter((r) => r.category === cat.key);
+          const expandKey = `${repoId}:${cat.key}`;
+          const expanded = useAppStore((s) => s.repoExpandedCategories.has(expandKey));
+          return (
+            <div key={cat.key} className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
+              <button
+                onClick={() => toggleRepoCategory(expandKey)}
+                className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium ${cat.color} hover:bg-gray-50`}
+              >
+                <div className="flex items-center gap-2">
+                  <span>{expanded ? "\u25BC" : "\u25B6"}</span>
+                  <span>{cat.icon}</span>
+                  <span>{cat.label}</span>
+                  <span className="text-xs text-gray-400">({catResources.length})</span>
+                </div>
+              </button>
+              {expanded && (
+                <div className="border-t border-gray-100 bg-white">
+                  {catResources.map((r) => (
+                    <RepoResourceCard key={r.id} resource={r} platforms={platforms} projects={projects} />
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="mt-2 space-y-2">
-              {repoResources.filter((r) => r.category === cat.key).map((r) => (
-                <ResourceCard key={r.id} resource={r} />
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Dialogs */}
@@ -186,7 +287,7 @@ export function RepoPage() {
         <RepoDeleteDialog repo={repo} onClose={() => setShowDeleteDialog(false)} onConfirm={handleDelete} />
       )}
       {pullError && (
-        <RepoPullDialog files={pullError} onClose={() => setPullError(null)} onForcePull={handleForcePull} />
+        <RepoPullDialog repoName={repo.name} files={pullError} onClose={() => setPullError(null)} onForcePull={handleForcePull} />
       )}
     </div>
   );
