@@ -46,11 +46,17 @@ export interface PlatformConfig {
   user_config_dir: string;
   project_config_dir: string;
   mappings: Record<string, MappingConfig>;
+  global_rule?: GlobalRuleMapping;
 }
 
 export interface MappingConfig {
   dir: string;
   link_type: "file" | "directory";
+}
+
+export interface GlobalRuleMapping {
+  source: string;
+  target: string;
 }
 
 export interface HealthReport {

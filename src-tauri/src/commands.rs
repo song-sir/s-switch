@@ -85,14 +85,26 @@ pub fn install_resource(
 
     let sub_path = platform::sub_path_from_rel(&resource_rel_path);
     let source = platform::expand_tilde(&config.repo_path).join(&resource_rel_path);
-    let target = platform::resolve_target_path(
-        platform_config,
-        &category,
-        sub_path,
-        &scope,
-        project_path.as_deref(),
-    )
-    .map_err(|e| e.to_string())?;
+
+    // Global rule: SONG.md → CLAUDE.md / AGENTS.md at platform root (user scope only)
+    let is_global = platform::is_global_rule(platform_config, &category, &resource_name);
+    if is_global && scope != "user" {
+        return Err("Global rule only supports user scope".to_string());
+    }
+
+    let target = if is_global {
+        platform::resolve_global_rule_target(platform_config, &scope, project_path.as_deref())
+            .map_err(|e| e.to_string())?
+    } else {
+        platform::resolve_target_path(
+            platform_config,
+            &category,
+            sub_path,
+            &scope,
+            project_path.as_deref(),
+        )
+        .map_err(|e| e.to_string())?
+    };
 
     match symlink::check_target(&target, &source) {
         symlink::LinkCheck::Clear => {}
@@ -165,14 +177,21 @@ pub fn check_resource_installed(
     let mut results = Vec::new();
 
     for (pid, pconfig) in &config.platforms {
-        if !pconfig.mappings.contains_key(&category) {
+        let is_global = platform::is_global_rule(pconfig, &category, &resource_name);
+
+        // Skip platforms that don't support this category (unless it's a global rule)
+        if !is_global && !pconfig.mappings.contains_key(&category) {
             continue;
         }
 
         // Check user scope
-        let user_target = platform::resolve_target_path(
-            pconfig, &category, sub_path, "user", None,
-        ).map_err(|e| e.to_string())?;
+        let user_target = if is_global {
+            platform::resolve_global_rule_target(pconfig, "user", None)
+                .map_err(|e| e.to_string())?
+        } else {
+            platform::resolve_target_path(pconfig, &category, sub_path, "user", None)
+                .map_err(|e| e.to_string())?
+        };
 
         let installed = matches!(
             symlink::check_target(&user_target, &source),
@@ -186,23 +205,25 @@ pub fn check_resource_installed(
             installed,
         });
 
-        // Check each project scope
-        for proj in &project_paths {
-            let proj_target = platform::resolve_target_path(
-                pconfig, &category, sub_path, "project", Some(&proj.path),
-            ).map_err(|e| e.to_string())?;
+        // Check each project scope (global rules are user-scope only)
+        if !is_global {
+            for proj in &project_paths {
+                let proj_target = platform::resolve_target_path(
+                    pconfig, &category, sub_path, "project", Some(&proj.path),
+                ).map_err(|e| e.to_string())?;
 
-            let installed = matches!(
-                symlink::check_target(&proj_target, &source),
-                symlink::LinkCheck::AlreadyLinked
-            );
-            results.push(InstallStatus {
-                platform: pid.clone(),
-                scope: "project".to_string(),
-                project_id: Some(proj.id.clone()),
-                symlink_path: proj_target.to_string_lossy().to_string(),
-                installed,
-            });
+                let installed = matches!(
+                    symlink::check_target(&proj_target, &source),
+                    symlink::LinkCheck::AlreadyLinked
+                );
+                results.push(InstallStatus {
+                    platform: pid.clone(),
+                    scope: "project".to_string(),
+                    project_id: Some(proj.id.clone()),
+                    symlink_path: proj_target.to_string_lossy().to_string(),
+                    installed,
+                });
+            }
         }
     }
 

@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "../../stores/appStore";
+import { api } from "../../lib/tauri";
 import type { Resource } from "../../lib/types";
 
 interface ResourceCardProps {
@@ -28,6 +30,9 @@ export function ResourceCard({ resource }: ResourceCardProps) {
   const expanded = useAppStore((s) => s.expandedResources.has(resource.name));
   const toggleExpanded = useAppStore((s) => s.toggleExpanded);
   const hasChildren = resource.children && resource.children.length > 0;
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
+  const isGlobal = resource.category === "rule" && settings
+    && Object.values(settings.platforms).some((p) => p.global_rule?.source === resource.name);
 
   const handleClick = () => {
     navigate(`/resources/detail/${resource.category}/${encodeURIComponent(resource.name)}`);
@@ -56,6 +61,9 @@ export function ResourceCard({ resource }: ResourceCardProps) {
             >
               {resource.category}
             </span>
+            {isGlobal && (
+              <span className="text-xs px-1.5 py-0.5 rounded whitespace-nowrap bg-amber-100 text-amber-700">Global</span>
+            )}
             {hasChildren && (
               <span className="text-xs text-gray-400">
                 {resource.children!.length} files

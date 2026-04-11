@@ -55,12 +55,20 @@ pub struct PlatformConfig {
     pub user_config_dir: String,
     pub project_config_dir: String,
     pub mappings: HashMap<String, MappingConfig>,
+    #[serde(default)]
+    pub global_rule: Option<GlobalRuleMapping>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MappingConfig {
     pub dir: String,
     pub link_type: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GlobalRuleMapping {
+    pub source: String,
+    pub target: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

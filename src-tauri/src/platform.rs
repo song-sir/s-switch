@@ -1,5 +1,5 @@
 use crate::error::AppError;
-use crate::models::{AppConfig, PlatformConfig, PlatformStatus};
+use crate::models::{AppConfig, PlatformConfig, PlatformStatus, GlobalRuleMapping};
 use std::fs;
 use std::path::PathBuf;
 
@@ -25,7 +25,8 @@ pub fn default_config() -> AppConfig {
                     "agent":  { "dir": "agents",       "link_type": "file" },
                     "rule":   { "dir": "rules",        "link_type": "directory" },
                     "command": { "dir": "commands", "link_type": "file" }
-                }
+                },
+                "global_rule": { "source": "SONG.md", "target": "CLAUDE.md" }
             },
             "opencode": {
                 "name": "OpenCode",
@@ -34,8 +35,10 @@ pub fn default_config() -> AppConfig {
                 "mappings": {
                     "skill":  { "dir": "skills",   "link_type": "directory" },
                     "agent":  { "dir": "agents",   "link_type": "file" },
+                    "rule":   { "dir": "rules",    "link_type": "directory" },
                     "command": { "dir": "commands", "link_type": "file" }
-                }
+                },
+                "global_rule": { "source": "SONG.md", "target": "AGENTS.md" }
             }
         }
     }"#;
@@ -65,6 +68,10 @@ pub fn load_config() -> Result<AppConfig, AppError> {
                             .mappings
                             .entry(cat.clone())
                             .or_insert_with(|| mapping.clone());
+                    }
+                    // Sync global_rule from defaults if not present
+                    if existing.global_rule.is_none() {
+                        existing.global_rule = default_platform.global_rule.clone();
                     }
                 }
                 None => {
@@ -152,6 +159,42 @@ pub fn resolve_target_path(
     };
 
     Ok(base.join(&mapping.dir).join(resource_sub_path))
+}
+
+/// Check if a resource is a global rule for this platform.
+/// Returns true if category is "rule" and resource_name matches global_rule.source.
+pub fn is_global_rule(platform: &PlatformConfig, category: &str, resource_name: &str) -> bool {
+    if category != "rule" {
+        return false;
+    }
+    platform
+        .global_rule
+        .as_ref()
+        .map(|gr| gr.source == resource_name)
+        .unwrap_or(false)
+}
+
+/// Resolve the target path for a global rule (e.g. SONG.md → CLAUDE.md or AGENTS.md).
+pub fn resolve_global_rule_target(
+    platform: &PlatformConfig,
+    scope: &str,
+    project_path: Option<&str>,
+) -> Result<PathBuf, AppError> {
+    let gr = platform.global_rule.as_ref().ok_or_else(|| {
+        AppError::Config(format!("Platform '{}' has no global_rule mapping", platform.name))
+    })?;
+
+    let base = match scope {
+        "user" => expand_tilde(&platform.user_config_dir),
+        "project" => {
+            let proj = project_path
+                .ok_or_else(|| AppError::Config("Project path required for project scope".into()))?;
+            PathBuf::from(proj).join(&platform.project_config_dir)
+        }
+        _ => return Err(AppError::Config(format!("Invalid scope: {}", scope))),
+    };
+
+    Ok(base.join(&gr.target))
 }
 
 /// Extract sub-path from rel_path by stripping the category directory prefix.

@@ -43,7 +43,9 @@ export function PlatformPage() {
   }
 
   const supportedCategories = CATEGORIES.filter(
-    (cat) => platformConfig.mappings[cat.key] !== undefined,
+    (cat) =>
+      platformConfig.mappings[cat.key] !== undefined ||
+      (cat.key === "rule" && platformConfig.global_rule != null),
   );
 
   return (
@@ -54,6 +56,7 @@ export function PlatformPage() {
         platformName={platform.name}
         configDir={platformConfig.user_config_dir}
         mappings={platformConfig.mappings}
+        hasGlobalRule={platformConfig.global_rule != null}
       />
 
       {/* Tab bar */}
@@ -86,6 +89,7 @@ export function PlatformPage() {
           platformId={platform.id}
           platform={platform}
           categories={supportedCategories}
+          platformConfig={platformConfig}
         />
       ) : (
         <ConfigPanel platformId={platform.id} />
@@ -101,11 +105,13 @@ function PlatformInfoCard({
   platformName,
   configDir,
   mappings,
+  hasGlobalRule,
 }: {
   platformId: string;
   platformName: string;
   configDir: string;
   mappings: Record<string, { dir: string; link_type: string }>;
+  hasGlobalRule: boolean;
 }) {
   const categoryLabels: Record<string, { label: string; badgeClass: string }> = {
     skill: { label: "Skills", badgeClass: "bg-purple-100 text-purple-700" },
@@ -113,6 +119,9 @@ function PlatformInfoCard({
     rule: { label: "Rules", badgeClass: "bg-green-100 text-green-700" },
     command: { label: "Commands", badgeClass: "bg-orange-100 text-orange-700" },
   };
+
+  const badgeKeys = new Set(Object.keys(mappings));
+  if (hasGlobalRule) badgeKeys.add("rule");
 
   return (
     <div className="max-w-lg border border-gray-200 rounded-md p-4 bg-white">
@@ -136,7 +145,7 @@ function PlatformInfoCard({
       <div>
         <span className="text-xs font-semibold text-gray-400 uppercase">Supported Resources</span>
         <div className="flex gap-1.5 mt-1">
-          {Object.keys(mappings).map((key) => {
+          {Array.from(badgeKeys).map((key) => {
             const info = categoryLabels[key];
             if (!info) return null;
             return (
@@ -157,10 +166,12 @@ function PlatformAccordion({
   platformId,
   platform,
   categories,
+  platformConfig,
 }: {
   platformId: string;
   platform: PlatformStatus;
   categories: { key: Category; label: string; color: string }[];
+  platformConfig: import("../lib/types").PlatformConfig;
 }) {
   const expandedCategories = useAppStore((s) => s.platformExpandedCategories);
   const toggleCategory = useAppStore((s) => s.togglePlatformCategory);
@@ -178,6 +189,12 @@ function PlatformAccordion({
           platformId={platformId}
           platform={platform}
           hasBorderTop={i > 0}
+          globalRuleSource={
+            cat.key === "rule" ? platformConfig.global_rule?.source : undefined
+          }
+          globalRuleOnly={
+            !platformConfig.mappings[cat.key] && cat.key === "rule"
+          }
         />
       ))}
     </div>
@@ -195,6 +212,8 @@ function CategorySection({
   platformId,
   platform,
   hasBorderTop,
+  globalRuleSource,
+  globalRuleOnly,
 }: {
   category: Category;
   label: string;
@@ -204,13 +223,20 @@ function CategorySection({
   platformId: string;
   platform: PlatformStatus;
   hasBorderTop: boolean;
+  globalRuleSource?: string;
+  globalRuleOnly?: boolean;
 }) {
-  const { data: resources = [] } = useResources(category);
+  const { data: rawResources = [] } = useResources(category);
+
+  // When platform only supports global rule (not full category), filter to that resource
+  const resources = globalRuleOnly && globalRuleSource
+    ? rawResources.filter((r) => r.name === globalRuleSource)
+    : rawResources;
 
   const allResources = flattenResources(resources);
   const installStatusMap = useAllInstallStatuses(allResources, category, platformId, expanded);
 
-  const sortedResources = sortResources(resources, installStatusMap, platformId);
+  const sortedResources = sortResources(resources, installStatusMap, platformId, globalRuleSource);
   const installedCount = countInstalled(resources, installStatusMap, platformId);
 
   const installMutation = useInstallResource();
@@ -268,6 +294,7 @@ function CategorySection({
                 installStatusMap={installStatusMap}
                 onToggleInstall={handleToggleInstall}
                 isToggling={isToggling}
+                globalRuleSource={globalRuleSource}
               />
             ))
           )}
@@ -303,6 +330,7 @@ function PlatformResourceCard({
   installStatusMap,
   onToggleInstall,
   isToggling,
+  globalRuleSource,
 }: {
   resource: Resource;
   platformId: string;
@@ -310,6 +338,7 @@ function PlatformResourceCard({
   installStatusMap: Record<string, InstallStatus[]>;
   onToggleInstall: (resource: Resource) => void;
   isToggling: boolean;
+  globalRuleSource?: string;
 }) {
   const navigate = useNavigate();
   const expanded = useAppStore((s) => s.expandedResources.has(resource.name));
@@ -345,6 +374,9 @@ function PlatformResourceCard({
             <span className={`text-xs px-1.5 py-0.5 rounded whitespace-nowrap ${categoryColors[resource.category] || "bg-gray-100"}`}>
               {resource.category}
             </span>
+            {globalRuleSource && resource.name === globalRuleSource && (
+              <span className="text-xs px-1.5 py-0.5 rounded whitespace-nowrap bg-amber-100 text-amber-700">Global</span>
+            )}
             {hasChildren && (
               <span className="text-xs text-gray-400">{resource.children!.length} files</span>
             )}
@@ -459,8 +491,14 @@ function sortResources(
   resources: Resource[],
   statusMap: Record<string, InstallStatus[]>,
   platformId: string,
+  globalRuleSource?: string,
 ): Resource[] {
   return [...resources].sort((a, b) => {
+    // Global rule always first
+    const aGlobal = globalRuleSource != null && a.name === globalRuleSource;
+    const bGlobal = globalRuleSource != null && b.name === globalRuleSource;
+    if (aGlobal && !bGlobal) return -1;
+    if (!aGlobal && bGlobal) return 1;
     const aInstalled = isResourceInstalled(a, statusMap, platformId);
     const bInstalled = isResourceInstalled(b, statusMap, platformId);
     if (aInstalled && !bInstalled) return -1;

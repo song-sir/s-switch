@@ -189,12 +189,22 @@ function CategorySection({
   projectPath: string;
   hasBorderTop: boolean;
 }) {
-  const { data: resources = [] } = useResources(category);
+  const { data: rawResources = [] } = useResources(category);
   const { data: platforms = [] } = usePlatforms();
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: api.getSettings,
   });
+
+  // Global rules are user-scope only — exclude from project page
+  const globalRuleSources = new Set(
+    Object.values(settings?.platforms ?? {})
+      .map((p) => p.global_rule?.source)
+      .filter(Boolean) as string[],
+  );
+  const resources = category === "rule"
+    ? rawResources.filter((r) => !globalRuleSources.has(r.name))
+    : rawResources;
 
   const supportedPlatforms = platforms.filter((p) => {
     const config = settings?.platforms[p.id];

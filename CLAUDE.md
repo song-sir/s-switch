@@ -7,7 +7,7 @@ AI Agent 资源管理器 — 通过软链接管理 skills、agents、rules、com
 四种资源类型（**category 值为单数，目录名为复数**）：
 - **skills** (category: `"skill"`) — 目录型资源，每个 skill 是一个包含 `SKILL.md` 的目录
 - **agents** (category: `"agent"`) — 文件型资源，每个 agent 是一个 `.md` 文件
-- **rules** (category: `"rule"`) — 可以是文件（单个 `.md`）或目录（包含多个 `.md` 文件）。目录型 rule 在 UI 中可展开显示子文件，子文件也支持独立安装/卸载
+- **rules** (category: `"rule"`) — 可以是文件（单个 `.md`）或目录（包含多个 `.md` 文件）。目录型 rule 在 UI 中可展开显示子文件，子文件也支持独立安装/卸载。特殊：`SONG.md` 为全局 rule（见下文）
 - **commands** (category: `"command"`) — 文件型资源，每个 command 是一个 `.md` 文件（**注意：不是 common**）
 
 Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `description:` 字段提取描述。目录型 rule 自身不显示 description，其子文件各自显示。
@@ -17,7 +17,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 - Tauri 2.x (Rust) + React 18 + TypeScript + Vite
 - UI: TailwindCSS v4 + 原生组件（MVP 未使用 shadcn/ui）
 - 数据：文件系统扫描 + SQLite 持久化（项目） + 文件系统实时检测（安装状态）
-- 状态：Zustand (全局 UI + 展开状态) + TanStack Query (数据获取)
+- 状态：Zustand (全局 UI + 展开状态 + Toast) + TanStack Query (数据获取)
 - 对话框：tauri-plugin-dialog（文件/目录选择）
 - SQLite：前端通过 `@tauri-apps/plugin-sql` 直接操作（仅用于项目管理，**不用于安装状态**）
 
@@ -34,34 +34,35 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 |------|------|
 | `lib.rs` | Tauri 入口，加载配置，注册插件和所有 commands |
 | `main.rs` | 调用 `lib.rs` 的 `run()` |
-| `commands.rs` | 所有 `#[tauri::command]` 函数（21 个：14 个资源管理 + 7 个配置 profile），使用 `AppState` 管理共享配置 |
+| `commands.rs` | 所有 `#[tauri::command]` 函数（22 个：15 个资源管理 + 7 个配置 profile），使用 `AppState` 管理共享配置 |
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
-| `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`sub_path_from_rel`、`expand_tilde`） |
+| `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`resolve_global_rule_target`、`is_global_rule`、`sub_path_from_rel`、`expand_tilde`） |
 | `config_profile.rs` | Config profile 文件读写、meta 管理、profile 切换（apply）逻辑。`live_config_path()` 支持 claude_code/opencode/opencode_oh_my 三种 config_type |
 | `db.rs` | SQLite 迁移定义（4 张表 + migration v2） |
-| `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, InstallStatus, ProjectRef, ConfigProfile, ConfigMeta 等 |
+| `models.rs` | 数据结构：Resource, Installation, Project, AppConfig, PlatformConfig, GlobalRuleMapping, InstallStatus, ProjectRef, ConfigProfile, ConfigMeta 等 |
 | `error.rs` | 统一错误类型 AppError |
 
 ### 前端文件 (`src/`)
 
 | 文件/目录 | 职责 |
 |-----------|------|
-| `App.tsx` | 路由定义 + `ScrollRestorer` 组件（保存/恢复各页面滚动位置） |
-| `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新，导入入口） |
-| `pages/ResourceDetailPage.tsx` | 资源详情页（frontmatter 展示 + 图标式安装/卸载管理，支持顶层资源和 children 子文件） |
-| `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + project scope 安装/卸载） |
-| `pages/PlatformPage.tsx` | 平台管理页（信息卡 + Resources/Config 双 Tab，Resources tab: 资源手风琴 + user scope 安装/卸载；Config tab: 多 profile 配置管理） |
+| `App.tsx` | 路由定义 + `ScrollRestorer` 组件（保存/恢复各页面滚动位置）+ `Toast` 渲染 |
+| `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新+Toast反馈，导入入口，全局 rule 排顶部） |
+| `pages/ResourceDetailPage.tsx` | 资源详情页（安装管理 + 可编辑资源内容，全局 rule 隐藏项目级别、显示 Global 标志） |
+| `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + project scope 安装/卸载，排除全局 rule） |
+| `pages/PlatformPage.tsx` | 平台管理页（信息卡 + Resources/Config 双 Tab，Resources tab: 资源手风琴 + user scope 安装/卸载 + 全局 rule 排顶部+Global 标志；Config tab: 多 profile 配置管理） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
 | `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 智能体/平台列表 + 项目列表 + 设置） |
 | `components/layout/Header.tsx` | 页面头部（标题 + 带旋转动画的 SVG 刷新按钮 + 操作按钮插槽） |
-| `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand） |
+| `components/layout/Toast.tsx` | Toast 通知组件（固定右下角，3s 自动消失，slide-up 动画，成功绿色/失败红色） |
+| `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand，全局 rule 显示 Global 标志） |
 | `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
 | `components/resource/ImportDialog.tsx` | 导入对话框（支持 `defaultCategory` 锁定分类、按资源类型区分文件/目录浏览、支持多选、批量导入、部分失败提示） |
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `components/project/ProjectResourceCard.tsx` | 项目资源卡片（ResourceCard 风格 + PlatformIcon 安装控制） |
-| `components/config/ConfigPanel.tsx` | Config Tab 主组件，根据 platformId 分发：Claude Code 直接渲染 ConfigEditor；OpenCode 渲染 sub-tab + OpenCodeConfigEditor/OhMyOpenCodeEditor |
+| `components/config/ConfigPanel.tsx` | Config Tab 主组件，根据 platformId 分发：Claude Code 直接渲染 ConfigEditor；OpenCode 渲染 sub-tab + OpenCodeConfigEditor/OhMyOpenCodeEditor。保存 profile 时显示 Toast 反馈 |
 | `components/config/OpenCodeConfigEditor.tsx` | OpenCode opencode.json 编辑器（model 表单 + 动态 Provider 卡片 + JSON） |
 | `components/config/OhMyOpenCodeEditor.tsx` | oh-my-openagent.json 编辑器（动态 Agents/Categories + JSON） |
 | `components/config/ProfileList.tsx` | Profile 列表组件（选择、新建） |
@@ -72,18 +73,20 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化） |
 | `hooks/useConfigProfiles.ts` | TanStack Query hooks（init, list, get, save, delete, apply） |
-| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`、平台 Tab 状态 `platformActiveTab`、OpenCode Config sub-tab 状态 `opencodeConfigSubTab`） |
-| `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category, ConfigProfile, ConfigMeta 等） |
-| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled` 和 config profile 系列） |
+| `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`、平台 Tab 状态 `platformActiveTab`、OpenCode Config sub-tab 状态 `opencodeConfigSubTab`、Toast 通知状态） |
+| `lib/types.ts` | TypeScript 类型定义（Resource, InstallStatus, ProjectRef, Category, ConfigProfile, ConfigMeta, PlatformConfig, GlobalRuleMapping 等） |
+| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`、`saveResourceContent` 和 config profile 系列） |
 | `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目的 typed query wrappers） |
+| `styles/globals.css` | 全局样式（Tailwind 导入 + `animate-slide-up` 动画） |
 | `icons/extracted/` | 平台 SVG 图标集（claude.svg, opencode-logo-light.svg 等） |
 
 ## 资源仓库
 
 - 默认路径: `~/.s-switch/`
 - 目录结构: `skills/`, `agents/`, `rules/`, `commands/`, `configs/`（配置 profile 存储）
-- 配置文件: `~/.s-switch/config.json`（启动时自动与 `default_config()` 合并，修正过期路径和补充缺失 mappings）
+- 配置文件: `~/.s-switch/config.json`（启动时自动与 `default_config()` 合并，修正过期路径和补充缺失 mappings/global_rule）
 - 数据库: SQLite `s-switch.db`（通过 tauri-plugin-sql 管理，存在 `~/Library/Application Support/com.s-switch.app/`）
+- **配置保存始终写入 `~/.s-switch/config.json`**（canonical 路径），即使 `repo_path` 被修改也不会丢失
 
 ## SQLite 用途
 
@@ -98,10 +101,15 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 ```
 前端 useResourceInstallStatus()
   → Rust check_resource_installed(name, rel_path, category, projects)
-    → 对每个平台 × 每个 scope:
-        sub_path = sub_path_from_rel(rel_path)  // "rules/common/security.md" → "common/security.md"
-        target = resolve_target_path(platform, category, sub_path, scope)
-        installed = symlink::check_target(target, source) == AlreadyLinked
+    → 对每个平台:
+        is_global = is_global_rule(platform, category, name)
+        如果 !is_global 且平台无该 category mapping → 跳过
+        user scope:
+          target = is_global ? resolve_global_rule_target(...) : resolve_target_path(...)
+          installed = symlink::check_target(target, source) == AlreadyLinked
+        project scope（仅非全局 rule）:
+          target = resolve_target_path(...)
+          installed = symlink::check_target(target, source) == AlreadyLinked
     → 返回 Vec<InstallStatus>
 ```
 
@@ -110,8 +118,9 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 ```
 前端 useInstallResource.mutateAsync(params)
   → Rust install_resource(name, rel_path, is_dir, category, platform_id, scope)
-    → sub_path = sub_path_from_rel(rel_path)
-    → target = resolve_target_path(...)
+    → is_global = is_global_rule(...)
+    → 如果 is_global && scope != "user" → 报错（全局 rule 仅支持 user scope）
+    → target = is_global ? resolve_global_rule_target(...) : resolve_target_path(...)
     → check_target:
         Clear → create_link(source, target)
         AlreadyLinked → 返回已有记录
@@ -134,6 +143,49 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 - **目录 rule 安装**：如果目标已存在为普通目录（含其他软链接），先调用 `clean_dir_for_symlink` 清理目录内所有软链接后删除空目录，再创建目录软链接
 - **子文件 rule 安装**：通过 `sub_path_from_rel` 保留父目录路径，如 `"rules/common/security.md"` → target `~/.claude/rules/common/security.md`
 - **详情页查找**：`ResourceDetailPage` 同时搜索顶层 resources 和 `children` 数组，确保子文件也能打开详情页
+
+### 全局 Rule（Global Rule）
+
+通过 `PlatformConfig.global_rule` 配置，支持将一个特殊的 rule 文件安装到平台根配置目录（而非 `rules/` 子目录），且目标文件名按平台不同。
+
+| 源文件 | Claude Code 目标 | OpenCode 目标 |
+|--------|-----------------|---------------|
+| `SONG.md` | `~/.claude/CLAUDE.md` | `~/.config/opencode/AGENTS.md` |
+
+**配置格式**（在 `config.json` 的 platform 中）：
+```json
+"global_rule": { "source": "SONG.md", "target": "CLAUDE.md" }
+```
+
+**工作原理**：
+- `is_global_rule()` 检测资源是否为全局 rule（category == "rule" && name == global_rule.source）
+- 全局 rule 使用 `resolve_global_rule_target()` 解析目标路径（`base_dir/target`），而非标准的 `base_dir/rules/sub_path`
+- **仅支持 user scope**：后端 `install_resource` 拒绝 project scope，`check_resource_installed` 不为全局 rule 生成 project scope 状态
+- 前端各页面对全局 rule 的处理：
+  - **ResourceDetailPage**：显示所有平台图标，隐藏项目级别安装区域，显示 amber "Global" 标志
+  - **ResourcesPage**：全局 rule 排在 rules 列表顶部，显示 "Global" 标志
+  - **PlatformPage**：全局 rule 排在 rules 分类顶部，显示 "Global" 标志；若平台无 `rule` mapping 则仅显示全局 rule
+  - **ProjectPage**：不显示全局 rule（仅 user scope，不适用于项目级别安装）
+
+### 资源内容编辑
+
+`ResourceDetailPage` 支持在线编辑资源文件内容：
+- **Skills**：显示并编辑 `SKILL.md` 文件内容，保存路径为 `{rel_path}/SKILL.md`
+- **Agents / Commands / 文件型 Rules**：显示并编辑 `.md` 文件内容
+- **目录型 Rules**：不显示内容编辑区域
+- 后端 `save_resource_content` command 将内容写回磁盘
+- 编辑器：深色主题 monospace textarea，"Unsaved changes" 提示 + Save 按钮 + Toast 反馈
+
+## Toast 通知系统
+
+全局 Toast 通知，用于操作反馈：
+- **状态管理**：Zustand store（`toast`、`showToast`、`clearToast`），3s 自动消失
+- **组件**：`Toast.tsx` 固定在右下角，slide-up 动画，成功=绿色、失败=红色+原因
+- **渲染位置**：`App.tsx` 中 `<Toast />` 组件
+- **使用场景**：
+  - Config profile 保存（成功/失败+原因）
+  - 资源刷新（成功/失败+原因）
+  - 资源内容保存（成功/失败+原因）
 
 ## 配置 Profile 管理（v0.5.0 + v0.5.1）
 
@@ -220,23 +272,24 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
   - ALL 页面 Import 显示分类选择器；特定分类页面 Import 自动锁定当前分类（通过 `defaultCategory` prop）
   - 支持一次选择多个文件/目录（`open({ multiple: true })`），选中后以列表展示，可逐个移除
   - 批量导入逐个调用 `import_from_local`，部分失败时显示错误详情，成功部分仍触发刷新
-- **刷新动画**：`Header` 中使用内联 SVG 刷新图标，刷新时添加 Tailwind `animate-spin` 旋转动画，让用户明确感知刷新进行中
+- **刷新动画 + 反馈**：`Header` 中使用内联 SVG 刷新图标，刷新时添加 Tailwind `animate-spin` 旋转动画，完成后显示 Toast 成功/失败通知
 - **滚动位置恢复**：`App.tsx` 中的 `ScrollRestorer` 组件通过 scroll 事件实时记录位置，路由变化时用 MutationObserver + rAF + 300ms timeout 等待异步内容渲染后恢复
 - **展开状态持久化**：目录型 rule 的展开/折叠状态存在 Zustand store（`expandedResources: Set<string>`），导航离开再返回后不丢失
-- **配置自动合并**：`load_config()` 加载 `config.json` 后与 `default_config()` 合并，自动修正过期路径（如 `~/.opencode` → `~/.config/opencode`）、删除废弃 mapping（`common`）、补充新增 mapping（`command`、`skill`）
+- **配置自动合并**：`load_config()` 加载 `config.json` 后与 `default_config()` 合并，自动修正过期路径（如 `~/.opencode` → `~/.config/opencode`）、删除废弃 mapping（`common`）、补充新增 mapping（`command`、`skill`、`rule`）、补充缺失的 `global_rule`
+- **全局 rule 标志**：全局 rule 资源在所有卡片和详情页标题旁显示 amber "Global" 标志
 
 ## 平台映射
 
 通过 `config.json` 中的 `platforms` 配置定义各平台的目录结构。平台可扩展。
 
-| 平台 | 用户配置目录 | 项目配置目录 | 支持的资源类型 |
-|------|-------------|-------------|--------------|
-| Claude Code | `~/.claude` | `.claude` | skills, agents, rules, commands |
-| OpenCode | `~/.config/opencode` | `.opencode` | skills, agents, commands（不支持 rules） |
+| 平台 | 用户配置目录 | 项目配置目录 | 支持的资源类型 | global_rule |
+|------|-------------|-------------|--------------|-------------|
+| Claude Code | `~/.claude` | `.claude` | skills, agents, rules, commands | SONG.md → CLAUDE.md |
+| OpenCode | `~/.config/opencode` | `.opencode` | skills, agents, rules, commands | SONG.md → AGENTS.md |
 
 软链接安装支持两种作用域：
 - **user** — 安装到 `~/.claude/skills/` 等，所有项目可用
-- **project** — 安装到 `<project>/.claude/skills/` 等，仅该项目可用
+- **project** — 安装到 `<project>/.claude/skills/` 等，仅该项目可用（**全局 rule 不支持 project scope**）
 
 ## 路由
 
@@ -244,7 +297,7 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 |------|------|
 | `/` | 重定向到 `/resources/all` |
 | `/resources/:category` | 资源列表页 |
-| `/resources/detail/:category/:name` | 资源详情页（支持顶层资源和目录 rule 子文件） |
+| `/resources/detail/:category/:name` | 资源详情页（安装管理 + 可编辑内容，支持顶层资源和目录 rule 子文件） |
 | `/platforms/:platformId` | 平台管理页（如 `/platforms/claude_code`） |
 | `/projects/:id` | 项目详情页 |
 | `/settings` | 设置页 |
@@ -255,7 +308,7 @@ SQLite **仅用于项目管理**，不用于安装状态跟踪：
 npm run tauri dev    # 启动开发服务器（Tauri 窗口）
 cargo build --manifest-path src-tauri/Cargo.toml  # 只编译 Rust
 npx vite build       # 只编译前端
-npx tsc --noEmit     # TypeScript 类型检查
+npx tsc --noEmit     # TypeScript 类型检查（metadata.ts 有 2 个预存错误可忽略）
 ```
 
 ## 当前开发进度
@@ -313,7 +366,7 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 侧边栏"Agents"分区 | Resources 和 Projects 之间新增智能体/平台导航区，从 config 动态读取平台列表 |
 | PlatformPage | 平台信息卡（名称/图标/配置目录/支持资源类型）+ 资源手风琴 |
 | User scope 安装/卸载 | 固定 `scope: "user"`，安装到 `~/.claude/skills/` 等用户级目录 |
-| 平台分类过滤 | 仅展示平台支持的资源类型（如 OpenCode 无 Rules） |
+| 平台分类过滤 | 仅展示平台支持的资源类型 |
 | 已安装排序 + 懒加载 | 同 ProjectPage：已安装排前，折叠时不查询安装状态 |
 | 单平台安装按钮 | 每个资源只显示当前平台的安装图标（非多平台图标） |
 | Zustand 展开状态 | `platformExpandedCategories` 按 `platformId:category` 格式存储，各平台独立 |
@@ -342,17 +395,35 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | Init 同步 live config | `init_profiles` 每次都将 live 文件同步到 active profile，确保外部修改被反映 |
 | 无效 JSON 处理 | profile 含无效 JSON 时，JSON editor 显示原始内容 + 错误提示，不静默显示空对象 |
 
+### v0.6.0 体验完善 & 全局 Rule — 已完成 (2026-04-11)
+
+| 功能 | 说明 |
+|------|------|
+| Settings 路径持久化修复 | `save_config()` 始终写入 canonical `~/.s-switch/config.json`，修复修改 repo_path 后重启丢失的问题 |
+| Toast 通知系统 | 全局 Toast（Zustand + `Toast.tsx`），slide-up 动画，3s 自动消失，成功绿色/失败红色+原因 |
+| Profile 保存反馈 | ConfigPanel save profile 后显示 Toast 成功/失败通知 |
+| 资源刷新反馈 | ResourcesPage 刷新按钮完成后显示 Toast 成功/失败通知 |
+| 资源详情页重设计 | 布局从 Frontmatter + 安装管理 改为 安装管理 + 可编辑资源内容 |
+| 资源内容编辑 | 新增 `save_resource_content` 后端 command，详情页支持在线编辑并保存 `.md` 文件内容 |
+| 全局 Rule (SONG.md) | `PlatformConfig.global_rule` 映射：SONG.md → CLAUDE.md (Claude Code) / AGENTS.md (OpenCode) |
+| 全局 Rule 仅 user scope | 后端拒绝 project scope 安装，详情页隐藏项目级别区域，ProjectPage 排除全局 rule |
+| 全局 Rule 排序置顶 | ResourcesPage / PlatformPage 全局 rule 排在 rules 列表最顶部 |
+| 全局 Rule "Global" 标志 | ResourceCard / PlatformResourceCard / ResourceDetailPage 显示 amber "Global" badge |
+| OpenCode 支持 rules | OpenCode 新增 `rule` mapping（`dir: "rules"`），支持普通 rules 安装/卸载 |
+
 ### 待实现功能（路线图）
 
-**v0.5.x — 体验完善**
+**v0.6.x — 体验完善**
 - ~~OpenCode 配置 profile 支持~~ ✅ 已在 v0.5.1 实现
-- OpenCode 支持 rules
+- ~~OpenCode 支持 rules~~ ✅ 已在 v0.6.0 实现
+- ~~全局 Rule (SONG.md)~~ ✅ 已在 v0.6.0 实现
+- ~~资源内容编辑~~ ✅ 已在 v0.6.0 实现
+- ~~操作反馈 (Toast)~~ ✅ 已在 v0.6.0 实现
 - 项目置顶
-- ~~批量操作~~ ✅ 已在 v0.2.2 实现批量导入
 - 拖拽导入
 - 暗色模式
 
-**v0.5 — 多平台 & MCP**
+**v0.7+ — 多平台 & MCP**
 - Codex CLI / Gemini CLI 平台支持
 - ~~智能体管理~~ ✅ 已在 v0.4.0 实现
 - ~~配置文件管理~~ ✅ 已在 v0.5.0 实现（Claude Code）
@@ -396,3 +467,4 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 6. **React hooks 规则**：所有 hooks 调用必须在组件顶层、条件返回（early return）之前。v0.5.0 曾因 `useAppStore` 放在 guard clause 之后导致整个应用白屏崩溃。
 7. **配置 profile 的 live 同步**：用户可能在 S-Switch 外部直接编辑 live 配置文件（如 `settings.json`、`opencode.json`）。`init_profiles` 必须在每次进入 Config Tab 时将 live 文件同步到 active profile，否则会显示过期的 stale 数据。v0.5.1 修复了此问题。
 8. **配置文件可能含无效 JSON**：用户手动编辑的配置文件可能有语法错误。前端 `parseContent` 的 catch 分支不能将 jsonText 设为 `{}`（会丢失原始内容），必须保留原始文本让用户在 JSON editor 中修复。
+9. **配置保存路径必须 canonical**：`save_config()` 必须始终写入 `~/.s-switch/config.json`（canonical 位置），不能写到 `config.repo_path/config.json`。否则修改 repo_path 后重启会丢失配置。v0.6.0 修复了此问题。

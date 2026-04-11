@@ -72,7 +72,12 @@ export function ResourceDetailPage() {
 
   const supportedPlatforms = platforms.filter((p) => {
     const config = settings?.platforms[p.id];
-    return config?.mappings[category as Category] !== undefined;
+    if (!config) return false;
+    // Global rule: platform supports it via global_rule mapping even without rule in mappings
+    if (resource && config.global_rule?.source === resource.name && resource.category === "rule") {
+      return true;
+    }
+    return config.mappings[category as Category] !== undefined;
   });
 
   const findStatus = (platformId: string, scope: "user" | "project", projectId?: string): InstallStatus | undefined => {
@@ -108,6 +113,10 @@ export function ResourceDetailPage() {
   };
 
   const isToggling = installMutation.isPending || uninstallMutation.isPending;
+
+  // Check if this is a global rule (user-scope only, no project-level install)
+  const isGlobalRule = resource?.category === "rule" && settings
+    && Object.values(settings.platforms).some((p) => p.global_rule?.source === resource?.name);
 
   // Directory rules don't have editable content
   const isDirectoryRule = resource?.category === "rule" && resource?.is_dir;
@@ -151,11 +160,14 @@ export function ResourceDetailPage() {
         <span className={`text-xs px-2 py-0.5 rounded ${categoryColors[resource.category] || "bg-gray-100"}`}>
           {resource.category}
         </span>
+        {isGlobalRule && (
+          <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-700">Global</span>
+        )}
       </div>
 
       {/* Install Management */}
       <div className="border border-gray-200 rounded-lg overflow-hidden mb-6">
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
+        <div className={`flex items-center gap-3 px-4 py-3${!isGlobalRule && projects.length > 0 ? " border-b border-gray-100" : ""}`}>
           {supportedPlatforms.map((p) => (
             <PlatformIcon
               key={p.id}
@@ -168,7 +180,7 @@ export function ResourceDetailPage() {
           ))}
         </div>
 
-        {projects.length > 0 && (
+        {!isGlobalRule && projects.length > 0 && (
           <>
             <div className="px-4 py-2 text-xs font-semibold text-gray-400 uppercase bg-gray-50 border-b border-gray-100">
               Projects

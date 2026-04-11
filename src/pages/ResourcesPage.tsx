@@ -1,10 +1,12 @@
 import { useParams } from "react-router-dom";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useResources } from "../hooks/useResources";
 import { Header } from "../components/layout/Header";
 import { ResourceList } from "../components/resource/ResourceList";
 import { ImportDialog } from "../components/resource/ImportDialog";
 import { useAppStore } from "../stores/appStore";
+import { api } from "../lib/tauri";
 import type { Category } from "../lib/types";
 
 const categoryTitles: Record<string, string> = {
@@ -15,9 +17,26 @@ export function ResourcesPage() {
   const { category = "all" } = useParams<{ category: string }>();
   const cat = category as Category | "all";
   const { data: resources = [], isLoading, refresh } = useResources(cat);
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const showToast = useAppStore((s) => s.showToast);
+
+  // Sort: global rules first, then alphabetical
+  const sortedResources = useMemo(() => {
+    const globalRuleSources = new Set(
+      Object.values(settings?.platforms ?? {})
+        .map((p) => p.global_rule?.source)
+        .filter(Boolean) as string[],
+    );
+    return [...resources].sort((a, b) => {
+      const aGlobal = a.category === "rule" && globalRuleSources.has(a.name);
+      const bGlobal = b.category === "rule" && globalRuleSources.has(b.name);
+      if (aGlobal && !bGlobal) return -1;
+      if (!aGlobal && bGlobal) return 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [resources, settings]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -50,7 +69,7 @@ export function ResourcesPage() {
           </button>
         }
       />
-      <ResourceList resources={resources} isLoading={isLoading} />
+      <ResourceList resources={sortedResources} isLoading={isLoading} />
       {showImport && (
         <ImportDialog
           onClose={() => setShowImport(false)}

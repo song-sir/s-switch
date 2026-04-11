@@ -145,3 +145,11 @@ opencode 配置文件：~/.config/opencode/opencode.json
 1. 刷新成功或者保存成功提示词后面都会有 “\u00d7”
 2. skills 、commands 、agents 、rules 资源在点击查看资源详情的布局进行修改，现在是 FRONTMATTER + 安装管理，修改为 安装管理 + 资源内容，如果资源是 skills 显示 SKILL.md 文件内容，如果 rules 是目录不需要显示资源内容，资源内容支持修改
 
+1. 在 rules 中增加一个全局 rules 文件 SONG.md ，可以将全局 rules 文件安装到 claude code 和 opencode，claude code 对应的是 ~/.claude/CLAUDE.md ，opencode 对应的是 ~/.config/opencode/AGENTS.md
+
+1. SONG.md 全局文件在 rules 中显示在顶部，而且 SONG.md 不支持项目级别，只支持安装到 claude code 的 ~/.claude/CLAUDE.md 和 opencode 的 ~/.config/opencode/AGENTS.md
+2. 其他规则支持用户级和项目级，而且 opencode 也支持 rules
+
+1. SONG.md 全局文件加 Global 标志
+
+- 总结 CLAUDE.md 时，没有采取的决策和方案可以保存 docs/old_memory/ 目录下，保留引用方便按需加载；暂时没有实现的方案和需求可以先保存在 docs/plan/ 目录下，保留引用方便按需加载
