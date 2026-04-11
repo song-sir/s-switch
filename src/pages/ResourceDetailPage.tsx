@@ -35,7 +35,7 @@ export function ResourceDetailPage() {
 
   const { data: content } = useQuery({
     queryKey: ["preview", resource?.rel_path],
-    queryFn: () => api.previewResource(resource!.rel_path),
+    queryFn: () => api.previewResource(resource!.rel_path, resource!.repo_id ?? undefined),
     enabled: !!resource,
   });
 
@@ -60,6 +60,7 @@ export function ResourceDetailPage() {
     resource?.rel_path ?? "",
     resource?.category ?? "",
     projectRefs,
+    resource?.repo_id ?? undefined,
   );
 
   const installMutation = useInstallResource();
@@ -105,6 +106,7 @@ export function ResourceDetailPage() {
           scope,
           projectPath: scope === "project" ? projectPath : undefined,
           projectId: scope === "project" ? projectId : undefined,
+          repoName: resource.repo_id ?? undefined,
         });
       }
     } catch (err) {
@@ -131,7 +133,7 @@ export function ResourceDetailPage() {
       const savePath = resource.category === "skill"
         ? resource.rel_path + "/SKILL.md"
         : resource.rel_path;
-      await api.saveResourceContent(savePath, editContent);
+      await api.saveResourceContent(savePath, editContent, resource.repo_id ?? undefined);
       setIsDirty(false);
       showToast("Content saved", "success");
     } catch (e: unknown) {

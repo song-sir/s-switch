@@ -239,7 +239,7 @@ export function RepoPage() {
             <span className="text-gray-500">URL</span>
             <p className="font-mono text-xs truncate">{repo.url || "(unknown)"}</p>
           </div>
-          <div>
+          <div className="col-span-2">
             <span className="text-gray-500">Path</span>
             <p className="font-mono text-xs truncate">{repo.local_path}</p>
           </div>

@@ -11,10 +11,13 @@ export function useResourceInstallStatus(
   resourceRelPath: string,
   category: string,
   projects: ProjectRef[],
+  repoName?: string,
 ) {
+  const queryKey = ["install-status", resourceName, category, projects.map((p) => p.id).join(",")];
+  if (repoName) queryKey.push(repoName);
   return useQuery({
-    queryKey: ["install-status", resourceName, category, projects.map((p) => p.id).join(",")],
-    queryFn: () => api.checkResourceInstalled(resourceName, resourceRelPath, category, projects),
+    queryKey,
+    queryFn: () => api.checkResourceInstalled(resourceName, resourceRelPath, category, projects, repoName),
     enabled: !!resourceName && !!category && !!resourceRelPath,
   });
 }
@@ -31,6 +34,7 @@ export function useInstallResource() {
       scope: string;
       projectPath?: string;
       projectId?: string;
+      repoName?: string;
     }) => {
       return api.installResource({
         resourceName: params.resourceName,
@@ -40,6 +44,7 @@ export function useInstallResource() {
         platformId: params.platformId,
         scope: params.scope,
         projectPath: params.projectPath,
+        repoName: params.repoName,
       });
     },
     onSettled: () => {
