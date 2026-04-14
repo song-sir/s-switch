@@ -26,7 +26,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 - **入口**: `src-tauri/src/lib.rs`（Tauri 2 使用 `lib.rs` + `main.rs`，不是单独 `main.rs`）
 - **后端**: 单层架构，所有模块在 `src-tauri/src/` 下平铺，超过 ~500 行时按模块拆分
 - **前端**: `src/` 下按 pages/components/hooks/stores/lib 组织
-- **数据流**: Rust 后端处理文件系统操作（扫描、软链接创建/删除/检测），前端通过 plugin-sql 直接读写 SQLite（仅项目和仓库管理）。**安装状态通过 Rust command `check_resource_installed` 实时检测文件系统上的软链接是否存在，不依赖 SQLite**。`scan_category` 同时扫描本地目录和 `repos/*/` 仓库目录。
+- **数据流**: Rust 后端处理文件系统操作（扫描、软链接创建/删除/检测），前端通过 plugin-sql 直接读写 SQLite（仅项目和仓库管理）。**安装状态通过 Rust command `check_resource_installed` 实时检测文件系统上的软链接是否存在，不依赖 SQLite**。`scan_category` 同时扫描本地目录、`repos/*/` 克隆仓库和 `local_repos.json` 注册的本地仓库。
 
 ### 后端文件 (`src-tauri/src/`)
 
@@ -34,14 +34,15 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 |------|------|
 | `lib.rs` | Tauri 入口，加载配置，注册插件和所有 commands，`setup()` 设置窗口图标（`include_bytes!` + `set_icon`） |
 | `main.rs` | 调用 `lib.rs` 的 `run()` |
-| `commands.rs` | 所有 `#[tauri::command]` 函数（32 个：15 个资源管理 + 2 个项目管理 + 7 个配置 profile + 8 个 Git 仓库），使用 `AppState` 管理共享配置 |
-| `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取（含 YAML 多行 `|`/`>` 支持），同时扫描本地目录和 `repos/*/` 仓库资源 |
+| `commands.rs` | 所有 `#[tauri::command]` 函数（36 个：15 个资源管理 + 2 个项目管理 + 7 个配置 profile + 9 个 Git 仓库 + 3 个 skills.sh），使用 `AppState` 管理共享配置。内部维护 `LocalRepoEntry` 结构和 `load_local_repos`/`save_local_repos` 辅助函数（JSON 持久化本地仓库到 `local_repos.json`），`scan_repos_for_category` 辅助函数同时扫描 clone 和 local repos |
+| `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取（含 YAML 多行 `|`/`>` 支持），同时扫描本地目录、`repos/*/` 克隆仓库和 `local_repos.json` 注册的本地仓库资源 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
 | `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`resolve_global_rule_target`、`is_global_rule`、`sub_path_from_rel`、`expand_tilde`） |
 | `config_profile.rs` | Config profile 文件读写、meta 管理、profile 切换（apply）逻辑。`live_config_path()` 支持 claude_code/opencode/opencode_oh_my 三种 config_type |
-| `git.rs` | Git 操作模块（`git2` crate）：clone（含进度回调）、pull、branch switch、working tree status、last_sync 标记文件（`.s-switch-sync`）读写、build_repo 模型构建 |
-| `db.rs` | SQLite 迁移定义（5 张表 + migration v4，含 repos 表） |
-| `models.rs` | 数据结构：Resource, Installation, Project, Repo, RepoInstallation, AppConfig, PlatformConfig, GlobalRuleMapping, InstallStatus, ProjectRef, ConfigProfile, ConfigMeta 等 |
+| `git.rs` | Git 操作模块（`git2` crate）：clone（含进度回调）、pull、branch switch、working tree status、last_sync 标记文件（`.s-switch-sync`）读写、`build_repo`（clone 仓库）和 `build_local_repo`（本地仓库，可选 `.git` 检测）模型构建 |
+| `github.rs` | GitHub API 交互模块：`parse_skill_source`（输入解析）、`fetch_repo_skills`（扫描仓库 skills 列表）、`download_skills_from_repo`（下载 skill 目录到本地），使用 `reqwest` + `base64` |
+| `db.rs` | SQLite 迁移定义（5 张表 + migration v5，含 repos 表 + `repo_type` 列） |
+| `models.rs` | 数据结构：Resource, Installation, Project, Repo, RepoInstallation, AppConfig, PlatformConfig, GlobalRuleMapping, InstallStatus, ProjectRef, ConfigProfile, ConfigMeta, SkillEntry, DownloadResult 等 |
 | `error.rs` | 统一错误类型 AppError |
 
 ### 前端文件 (`src/`)
@@ -54,19 +55,20 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + project scope 安装/卸载 + 删除项目，排除全局 rule） |
 | `pages/PlatformPage.tsx` | 平台管理页（信息卡 + Resources/Config 双 Tab，Resources tab: 资源手风琴 + user scope 安装/卸载 + 全局 rule 排顶部+Global 标志；Config tab: 多 profile 配置管理） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，平台列表） |
-| `pages/RepoPage.tsx` | 仓库详情页（信息卡 + 四分类资源手风琴（纯展示，无安装按钮）+ pull/delete/switch branch 操作 + clone 进度条） |
+| `pages/RepoPage.tsx` | 仓库详情页（信息卡 + 四分类资源手风琴（纯展示，无安装按钮）+ pull/delete/switch branch 操作 + clone 进度条，根据 `repo_type` 适配 UI：local 类型隐藏 Pull/Branch Switcher/Last Sync，Delete 改为 Remove） |
 | `components/layout/Sidebar.tsx` | 侧边栏（分类导航 + 智能体/平台列表 + Git Repos 列表 + 项目列表 + 设置，各区域均有蓝色高亮选中态） |
 | `components/layout/Header.tsx` | 页面头部（标题 + 带旋转动画的 SVG 刷新按钮 + 操作按钮插槽） |
 | `components/layout/Toast.tsx` | Toast 通知组件（固定右下角，3s 自动消失，slide-up 动画，成功绿色/失败红色） |
 | `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand，全局 rule 显示 Global 标志，仓库资源显示来源标签如 `[superpowers]`） |
 | `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
 | `components/resource/ImportDialog.tsx` | 导入对话框（支持 `defaultCategory` 锁定分类、按资源类型区分文件/目录浏览、支持多选、批量导入、部分失败提示） |
+| `components/resource/SkillAddDialog.tsx` | 从 skills.sh 添加 skill 对话框（三阶段：输入源 → 选择 skills → 下载进度，支持 owner/repo 和 skills.sh URL 输入格式） |
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（使用 `src/icons/extracted/` 下的实际 SVG，cc-switch 风格：安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/ProjectAddDialog.tsx` | 添加项目对话框（通过 SQLite 持久化） |
 | `components/project/ProjectResourceCard.tsx` | 项目资源卡片（ResourceCard 风格 + PlatformIcon 安装控制） |
 | `components/project/ProjectDeleteDialog.tsx` | 删除项目确认对话框（列出将卸载的 project scope 软链接，不删除磁盘文件） |
-| `components/repo/RepoAddDialog.tsx` | 克隆仓库对话框（URL + 名称自动解析 + 进度条） |
-| `components/repo/RepoDeleteDialog.tsx` | 删除仓库确认对话框（列出将卸载的软链接） |
+| `components/repo/RepoAddDialog.tsx` | 添加仓库对话框（统一输入框支持 Git URL 和本地路径 + Browse 按钮 + 名称自动解析，自动判断 clone/register + 进度条） |
+| `components/repo/RepoDeleteDialog.tsx` | 删除/移除仓库确认对话框（列出将卸载的软链接，根据 `repo_type` 适配文案：local 显示 "Remove Reference"、不提及删除目录） |
 | `components/repo/RepoPullDialog.tsx` | 拉取冲突提示对话框 |
 | `components/config/ConfigPanel.tsx` | Config Tab 主组件，根据 platformId 分发：Claude Code 直接渲染 ConfigEditor；OpenCode 渲染 sub-tab + OpenCodeConfigEditor/OhMyOpenCodeEditor。保存 profile 时显示 Toast 反馈 |
 | `components/config/OpenCodeConfigEditor.tsx` | OpenCode opencode.json 编辑器（model 表单 + 动态 Provider 卡片 + JSON） |
@@ -79,10 +81,10 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `hooks/useInstallations.ts` | `useResourceInstallStatus`（文件系统检测）、`useInstallResource`/`useUninstallResource` mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks（SQLite 持久化）+ `useDeleteProject`（卸载所有 project scope 软链接 + 删除 DB 记录）+ `useGetProjectInstallations` |
 | `hooks/useConfigProfiles.ts` | TanStack Query hooks（init, list, get, save, delete, apply） |
-| `hooks/useRepos.ts` | TanStack Query hooks（list, get repos + clone/pull/delete/switch_branch mutations） |
+| `hooks/useRepos.ts` | TanStack Query hooks（list, get repos + clone/registerLocalRepo/pull/delete/switch_branch mutations） |
 | `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏折叠、资源卡片展开状态 `expandedResources`、项目手风琴 `projectExpandedCategories`、平台手风琴 `platformExpandedCategories`、仓库手风琴 `repoExpandedCategories`、平台 Tab 状态 `platformActiveTab`、OpenCode Config sub-tab 状态 `opencodeConfigSubTab`、Toast 通知状态） |
-| `lib/types.ts` | TypeScript 类型定义（Resource, Repo, RepoInstallation, CloneProgress, InstallStatus, ProjectRef, Category, ConfigProfile, ConfigMeta, PlatformConfig, GlobalRuleMapping 等） |
-| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`、`saveResourceContent`、config profile 系列、repo 系列、project 系列，多个函数新增 `repoName` 参数） |
+| `lib/types.ts` | TypeScript 类型定义（Resource, Repo, RepoInstallation, CloneProgress, InstallStatus, ProjectRef, Category, ConfigProfile, ConfigMeta, PlatformConfig, GlobalRuleMapping, SkillEntry, DownloadResult 等） |
+| `lib/tauri.ts` | Tauri invoke 封装（typed API wrappers，含 `checkResourceInstalled`、`saveResourceContent`、config profile 系列、repo 系列（含 `registerLocalRepo`）、project 系列、skills.sh 系列（`fetchRepoSkills`、`downloadSkills`、`checkSkillsExist`），多个函数新增 `repoName` 参数） |
 | `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目的 typed query wrappers） |
 | `styles/globals.css` | 全局样式（Tailwind 导入 + `animate-slide-up` 动画） |
 | `icons/extracted/` | 平台 SVG 图标集（claude.svg, opencode-logo-light.svg 等） |
@@ -90,7 +92,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 ## 资源仓库
 
 - 默认路径: `~/.s-switch/`
-- 目录结构: `skills/`, `agents/`, `rules/`, `commands/`, `repos/`（Git 仓库克隆目录）, `configs/`（配置 profile 存储）
+- 目录结构: `skills/`, `agents/`, `rules/`, `commands/`, `repos/`（Git 仓库克隆目录 + `local_repos.json` 本地仓库清单）, `configs/`（配置 profile 存储）
 - 配置文件: `~/.s-switch/config.json`（启动时自动与 `default_config()` 合并，修正过期路径和补充缺失 mappings/global_rule）
 - 数据库: SQLite `s-switch.db`（通过 tauri-plugin-sql 管理，存在 `~/Library/Application Support/com.s-switch.app/`）
 - **配置保存始终写入 `~/.s-switch/config.json`**（canonical 路径），即使 `repo_path` 被修改也不会丢失
@@ -99,7 +101,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 
 SQLite **仅用于项目和仓库管理**，不用于安装状态跟踪：
 - **projects** — 注册的项目（id, name, path UNIQUE, pinned, created_at）
-- **repos** — Git 仓库（id = repo_name UNIQUE, url, branch, local_path, last_sync, created_at）
+- **repos** — Git 仓库（id = repo_name UNIQUE, url, branch, local_path, last_sync, created_at, repo_type DEFAULT 'clone'）。**注意：clone 类型仓库的元数据通过文件系统扫描 `repos/` 目录获得（非 SQLite），local 类型仓库通过 `local_repos.json` 持久化**
 - **resources / installations / scan_state** — 表存在但**不再使用**（安装状态改为文件系统实时检测）
 
 ## 安装/卸载核心流程
@@ -430,13 +432,14 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 全局 Rule "Global" 标志 | ResourceCard / PlatformResourceCard / ResourceDetailPage 显示 amber "Global" badge |
 | OpenCode 支持 rules | OpenCode 新增 `rule` mapping（`dir: "rules"`），支持普通 rules 安装/卸载 |
 
-### v0.7.0 Git 仓库管理 — 进行中 (2026-04-11)
+### v0.7.0 Git 仓库管理 — 已完成 (2026-04-14)
 
 **设计文档**：`docs/superpowers/specs/2026-04-11-git-repo-management-design.md` ✅ 已完成
 **实现计划**：`docs/superpowers/plans/2026-04-11-git-repo-management.md` ✅ 已完成（11 tasks，subagent-driven）
 
 **功能概述**：
 - 支持从 GitHub 克隆资源仓库到 `~/.s-switch/repos/{repo_name}/`
+- **支持注册本地目录作为资源仓库（直接引用，不复制、不克隆）**
 - 仓库资源与本地资源在现有页面统一展示（`scan_category` 同时扫描本地和 repos 目录）
 - 标记资源来源（ResourceCard 显示仓库名标签如 `[superpowers]`）
 - 支持仓库更新（pull）、分支切换、删除（自动卸载已安装的软链接）
@@ -446,39 +449,55 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | 决策项 | 结论 |
 |--------|------|
 | Repo ID | 使用 `repo_name`（非 UUID），全链路一致 |
-| 存储路径 | `~/.s-switch/repos/{repo_name}/` |
+| 存储路径 | clone: `~/.s-switch/repos/{repo_name}/`；local: 原始目录（不复制） |
 | 目录结构 | 仓库必须包含 `skills/`、`agents/`、`rules/`、`commands/` 目录 |
-| 元数据存储 | SQLite 新增 `repos` 表（migration v4） |
+| 元数据存储 | clone: 文件系统扫描 `repos/` 目录；local: `~/.s-switch/repos/local_repos.json` JSON 清单 |
+| Repo 模型 | 新增 `repo_type` 字段（`"clone"` \| `"local"`），Rust `Repo` struct + TS `Repo` interface |
+| 本地仓库 .git | 不强制要求。有 `.git` → 读取 branch/status；无 `.git` → branch 为空、status 隐藏 |
+| 本地仓库 pull/branch | 不支持（后端拒绝，前端隐藏按钮） |
+| 本地仓库删除 | 仅移除引用 + 卸载软链接，**不删除用户原始目录** |
+| UI 入口 | RepoAddDialog 统一输入框 + Browse 按钮，自动判断 URL/路径 |
+| 输入判断 | 路径开头（`/`、`~`、`./`）→ local；URL 开头（`http`、`git@`）→ clone |
 | 资源标记 | Resource 模型新增 `repo_id` 字段 |
-| 侧边栏 | 新增 Git Repos 独立区域（类似 Projects） |
+| 侧边栏 | 新增 Git Repos 独立区域（类似 Projects），统一显示 clone 和 local |
 | 排序规则 | 全局 rule → 其余按名称字母序（不区分来源） |
-| 克隆对话框 | URL（必填）+ 名称（可选，从 URL 解析） |
 | 拉取更新 | 显示本地修改状态，冲突时提示是否放弃本地修改 |
 | 安装方式 | 与本地资源一致，多平台图标支持 user/project scope |
 | Last Sync | 从 `.s-switch-sync` 标记文件读取（clone/pull 时写入当前时间），非 HEAD commit time |
 
-**当前进度**：
-- [x] 需求收集与 brainstorming
-- [x] 设计规范编写与 review
-- [x] 实现计划编写（11 tasks）
-- [x] 后端实现（git.rs + commands + scanner + db migration v4）
-- [x] 前端实现（RepoPage + 3 对话框 + Sidebar + ResourceCard 标签）
-- [x] 5 轮 bug 修复（17 commits，+1373/-27 lines）
-- [x] 编译错误修复 + Last Sync 改为标记文件
-- [ ] 测试与集成验证
-
 **新增文件**（7 个）：
-- `src-tauri/src/git.rs` — Git 操作模块（clone/pull/branch/status/build_repo，使用 `git2` + `chrono`）
-- `src/pages/RepoPage.tsx` — 仓库详情页（信息卡 + 四分类资源手风琴（纯展示）+ pull/delete/switch branch）
-- `src/components/repo/RepoAddDialog.tsx` — 克隆仓库对话框（URL + 名称自动解析 + 进度条）
-- `src/components/repo/RepoDeleteDialog.tsx` — 删除确认对话框（列出将卸载的软链接，amber 警告框）
+- `src-tauri/src/git.rs` — Git 操作模块（clone/pull/branch/status/build_repo/build_local_repo，使用 `git2` + `chrono`）
+- `src/pages/RepoPage.tsx` — 仓库详情页（信息卡 + 四分类资源手风琴（纯展示）+ pull/delete/switch branch，repo_type 感知）
+- `src/components/repo/RepoAddDialog.tsx` — 添加仓库对话框（统一输入框 + Browse 按钮，自动判断 clone/register）
+- `src/components/repo/RepoDeleteDialog.tsx` — 删除/移除确认对话框（列出将卸载的软链接，repo_type 感知文案）
 - `src/components/repo/RepoPullDialog.tsx` — 拉取冲突对话框
 - `src/components/project/ProjectDeleteDialog.tsx` — 删除项目确认对话框（卸载 project scope 软链接）
-- `src/hooks/useRepos.ts` — 仓库相关 TanStack Query hooks（CRUD + clone/pull/delete/switch_branch）
+- `src/hooks/useRepos.ts` — 仓库相关 TanStack Query hooks（CRUD + clone/registerLocalRepo/pull/delete/switch_branch）
 
 **修改文件**（16+ 个）：
-- 后端：`commands.rs`（+8 个 repo commands + 2 个 project commands）、`scanner.rs`（同时扫描 repos + YAML 多行 description）、`models.rs`（Repo/RepoInstallation）、`db.rs`（migration v4）、`error.rs`（Git variant）、`lib.rs`（注册 commands + clone-progress event + 窗口图标设置）、`platform.rs`（install 路径解析支持 repo）、`Cargo.toml`（`git2` + `chrono` + `image-png` feature）
-- 前端：`App.tsx`（`/repos/:repoId` 路由）、`Sidebar.tsx`（Git Repos 区域 + 各区域蓝色高亮）、`ResourceCard.tsx`（来源标签）、`ResourceDetailPage.tsx`（传递 repoName）、`ProjectPage.tsx`（删除按钮）、`types.ts`（Repo/RepoInstallation/CloneProgress 类型）、`tauri.ts`（repo API + project API + repoName 参数）、`appStore.ts`（repoExpandedCategories）、`useInstallations.ts`（传递 repoName）、`useProjects.ts`（delete + getProjectInstallations）
+- 后端：`commands.rs`（+9 个 repo commands + 2 个 project commands + `LocalRepoEntry`/`load_local_repos`/`save_local_repos`/`scan_repos_for_category` 辅助函数 + 6 处源路径解析支持 local repo）、`scanner.rs`（同时扫描 repos + local repos + YAML 多行 description）、`models.rs`（Repo 新增 `repo_type` 字段 + `default_repo_type` + RepoInstallation）、`db.rs`（migration v4 + v5）、`error.rs`（Git variant）、`lib.rs`（注册 commands + clone-progress event + 窗口图标设置）、`platform.rs`（install 路径解析支持 repo）、`Cargo.toml`（`git2` + `chrono` + `image-png` feature）
+- 前端：`App.tsx`（`/repos/:repoId` 路由）、`Sidebar.tsx`（Git Repos 区域 + 各区域蓝色高亮）、`ResourceCard.tsx`（来源标签）、`ResourceDetailPage.tsx`（传递 repoName）、`ProjectPage.tsx`（删除按钮）、`types.ts`（Repo 含 `repo_type` + RepoInstallation/CloneProgress 类型）、`tauri.ts`（repo API 含 `registerLocalRepo` + project API + repoName 参数）、`appStore.ts`（repoExpandedCategories）、`useInstallations.ts`（传递 repoName）、`useProjects.ts`（delete + getProjectInstallations）
+
+### v0.8.0 Skills.sh Integration — 已完成 (2026-04-14)
+
+**设计文档**：`docs/superpowers/specs/2026-04-14-skills-sh-integration-design.md`
+**实现计划**：`docs/superpowers/plans/2026-04-14-skills-sh-integration.md`
+
+| 功能 | 说明 |
+|------|------|
+| skills.sh 支持 | 从 GitHub 仓库获取 skills 到 ~/.s-switch/skills/，通过 GitHub Contents API（`reqwest` + `base64`） |
+| SkillAddDialog | 三步交互：输入源（owner/repo 或 skills.sh URL）→ 选择 skills（多选+已存在检测）→ 下载进度 |
+| 输入格式 | 支持 `owner/repo`（GitHub 简写）、`https://skills.sh/owner/repo/skill`（skills.sh URL）、`https://github.com/owner/repo` |
+| 错误处理 | 仓库 404、无 skills 目录、API 速率限制、网络错误、部分下载失败 |
+| 与现有集成 | 下载到 ~/.s-switch/skills/ 后自动被 scanner 识别，复用现有安装/卸载流程，无需修改 SQLite |
+
+**新增文件**（2 个）：
+- `src-tauri/src/github.rs` — GitHub API 交互模块
+- `src/components/resource/SkillAddDialog.tsx` — skills.sh 添加对话框
+
+**修改文件**（6 个）：
+- 后端：`Cargo.toml`（`reqwest` + `base64`）、`error.rs`（`GitHub` variant）、`models.rs`（`SkillEntry` + `DownloadResult`）、`commands.rs`（+3 个 skills.sh commands）、`lib.rs`（注册 commands + mod）
+- 前端：`types.ts`（新类型）、`tauri.ts`（新 API wrappers）、`ResourcesPage.tsx`（"+ skills.sh" 按钮）
 
 ### 待实现功能（路线图）
 
@@ -493,7 +512,7 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 - 暗色模式
 
 **v0.7+ — 多平台 & MCP**
-- **Git 仓库管理** — 🔄 进行中
+- ~~**Git 仓库管理**~~ ✅ 已在 v0.7.0 实现（含本地仓库支持）
 - Codex CLI / Gemini CLI 平台支持
 - ~~智能体管理~~ ✅ 已在 v0.4.0 实现
 - ~~配置文件管理~~ ✅ 已在 v0.5.0 实现（Claude Code）
@@ -525,6 +544,10 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 | `docs/superpowers/plans/2026-04-09-opencode-config-management.md` | v0.5.1 OpenCode 配置管理实现计划 |
 | `docs/superpowers/specs/2026-04-11-git-repo-management-design.md` | v0.7.0 Git 仓库管理设计 spec |
 | `docs/superpowers/plans/2026-04-11-git-repo-management.md` | v0.7.0 Git 仓库管理实现计划（11 tasks） |
+| `docs/superpowers/specs/2026-04-14-local-repo-support-design.md` | v0.7.0 本地仓库支持设计 spec |
+| `docs/superpowers/plans/2026-04-14-local-repo-support.md` | v0.7.0 本地仓库支持实现计划（11 tasks） |
+| `docs/superpowers/specs/2026-04-14-skills-sh-integration-design.md` | v0.8.0 Skills.sh Integration 设计 spec |
+| `docs/superpowers/plans/2026-04-14-skills-sh-integration.md` | v0.8.0 Skills.sh Integration 实现计划（9 tasks） |
 
 ## 踩坑记录与修复原则
 
@@ -542,3 +565,5 @@ OpenCode 路径修正、OpenCode 资源扩展、SQLite migration v2、前端 DB 
 10. **Last Sync 不是 commit time**：`last_sync` 应为实际的 clone/pull 操作时间，不是 HEAD commit timestamp。使用 `.s-switch-sync` 标记文件存储在 repo 目录下，`build_repo` 从中读取。`get_repo`/`list_repos` 不应覆盖此值。
 11. **Tauri dev 模式不使用 bundle 图标**：macOS dev 模式运行的是裸二进制而非 .app bundle，`tauri.conf.json` 中的 `bundle.icon` 不会生效。需要在 `lib.rs` 的 `setup()` 中用 `include_bytes!` + `set_icon()` 手动设置窗口图标。
 12. **删除项目不删除磁盘文件**：`useDeleteProject` 先调用 `uninstall_all_project_resources`（扫描并移除所有 project scope 软链接），再删除 SQLite 记录。不触及项目目录本身。
+13. **本地仓库使用 JSON 持久化而非 SQLite**：`commands.rs` 中的 `load_local_repos`/`save_local_repos` 读写 `~/.s-switch/repos/local_repos.json`。因为 clone 仓库通过文件系统扫描 `repos/` 目录发现（不依赖 SQLite），为保持一致性和避免在 Rust 端引入 SQL plugin 依赖，local repos 也用文件持久化。`list_repos` 合并两种来源。
+14. **本地仓库源路径解析**：所有需要解析资源源路径的 command（`install_resource`、`check_resource_installed`、`preview_resource`、`save_resource_content`、`get_project_installations`、`uninstall_all_project_resources`）都必须先检查 `load_local_repos` 判断 repo 是否为 local 类型，local 类型使用原始目录路径而非 `repos/{name}` 路径。
