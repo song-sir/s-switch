@@ -4,9 +4,17 @@ use crate::platform;
 use crate::scanner;
 use crate::symlink;
 use std::fs;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{Emitter, State};
 use uuid::Uuid;
+
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+struct LocalRepoEntry {
+    name: String,
+    path: String,
+    created_at: String,
+}
 
 pub struct AppState {
     pub config: Mutex<AppConfig>,
@@ -584,11 +592,31 @@ pub fn register_local_repo(
         return Err(format!("Repository '{}' already exists in repos directory", name));
     }
 
-    // Build the Repo model
-    let repo = crate::git::build_local_repo(&name, &name, &canonical).map_err(|e| e.to_string())?;
+    // Check existing local repos for name collision
+    let mut local_entries = load_local_repos(&config.repo_path);
+    if local_entries.iter().any(|e| e.name == name) {
+        return Err(format!("Local repository '{}' is already registered", name));
+    }
 
+    // Check path collision (same path registered under different name)
+    let path_str = canonical.to_string_lossy().to_string();
+    if local_entries.iter().any(|e| e.path == path_str) {
+        return Err(format!("Path '{}' is already registered", path));
+    }
+
+    // Persist
+    let created_at = chrono::Utc::now().to_rfc3339();
+    local_entries.push(LocalRepoEntry {
+        name: name.clone(),
+        path: path_str.clone(),
+        created_at: created_at.clone(),
+    });
+    save_local_repos(&config.repo_path, &local_entries)?;
+
+    // Build response
+    let repo = crate::git::build_local_repo(&name, &name, &canonical).map_err(|e| e.to_string())?;
     Ok(Repo {
-        created_at: chrono::Utc::now().to_rfc3339(),
+        created_at,
         ..repo
     })
 }
@@ -625,23 +653,55 @@ pub fn clone_repo(
 pub fn list_repos(state: State<'_, AppState>) -> Result<Vec<Repo>, String> {
     let config = state.config.lock().unwrap();
     let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
-    if !repos_dir.exists() {
-        return Ok(vec![]);
-    }
-    let mut repos = Vec::new();
-    let entries = std::fs::read_dir(&repos_dir).map_err(|e| e.to_string())?;
-    for entry in entries {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-        if path.is_dir() && path.join(".git").exists() {
-            let name = path.file_name().unwrap().to_string_lossy().to_string();
-            let id = name.clone();
-            let url = get_remote_url(&path).unwrap_or_default();
-            let repo =
-                crate::git::build_repo(&id, &name, &url, &path, "clone").map_err(|e| e.to_string())?;
-            repos.push(repo);
+    let mut repos: Vec<Repo> = Vec::new();
+
+    // 1. Clone repos from filesystem
+    if repos_dir.exists() {
+        let entries = std::fs::read_dir(&repos_dir).map_err(|e| e.to_string())?;
+        for entry in entries {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.is_dir() && path.join(".git").exists() {
+                let name = path.file_name().unwrap().to_string_lossy().to_string();
+                let id = name.clone();
+                let url = get_remote_url(&path).unwrap_or_default();
+                let repo =
+                    crate::git::build_repo(&id, &name, &url, &path, "clone").map_err(|e| e.to_string())?;
+                repos.push(repo);
+            }
         }
     }
+
+    // 2. Local repos from JSON manifest
+    let local_entries = load_local_repos(&config.repo_path);
+    for entry in &local_entries {
+        let local_path = std::path::Path::new(&entry.path);
+        if !local_path.exists() {
+            continue; // Skip stale entries
+        }
+        match crate::git::build_local_repo(&entry.name, &entry.name, local_path) {
+            Ok(mut repo) => {
+                repo.created_at = entry.created_at.clone();
+                repos.push(repo);
+            }
+            Err(_) => {
+                // Path exists but can't be read — still show basic info
+                repos.push(Repo {
+                    id: entry.name.clone(),
+                    name: entry.name.clone(),
+                    url: entry.path.clone(),
+                    local_path: entry.path.clone(),
+                    branch: String::new(),
+                    last_sync: None,
+                    has_changes: false,
+                    changed_files: vec![],
+                    created_at: entry.created_at.clone(),
+                    repo_type: "local".to_string(),
+                });
+            }
+        }
+    }
+
     Ok(repos)
 }
 
@@ -801,4 +861,25 @@ fn get_remote_url(local_path: &std::path::Path) -> Option<String> {
     let repo = git2::Repository::open(local_path).ok()?;
     let remote = repo.find_remote("origin").ok()?;
     Some(remote.url()?.to_string())
+}
+
+fn local_repos_path(repo_base: &str) -> PathBuf {
+    crate::platform::expand_tilde(repo_base).join("repos").join("local_repos.json")
+}
+
+fn load_local_repos(repo_base: &str) -> Vec<LocalRepoEntry> {
+    let path = local_repos_path(repo_base);
+    std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn save_local_repos(repo_base: &str, entries: &[LocalRepoEntry]) -> Result<(), String> {
+    let path = local_repos_path(repo_base);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| e.to_string())
 }
