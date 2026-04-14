@@ -20,12 +20,12 @@ pub struct AppState {
     pub config: Mutex<AppConfig>,
 }
 
-#[tauri::command]
-pub fn scan_category(state: State<'_, AppState>, category: String) -> Result<Vec<Resource>, String> {
-    let config = state.config.lock().unwrap();
-    let mut resources = scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())?;
-    // Also scan repos
+/// Scan repos for a specific category, including local repos
+fn scan_repos_for_category(config: &AppConfig, category: &str) -> Result<Vec<Resource>, String> {
+    let mut resources = Vec::new();
     let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
+
+    // Clone repos
     if repos_dir.exists() {
         if let Ok(entries) = std::fs::read_dir(&repos_dir) {
             for entry in entries.flatten() {
@@ -33,13 +33,34 @@ pub fn scan_category(state: State<'_, AppState>, category: String) -> Result<Vec
                 if path.is_dir() && path.join(".git").exists() {
                     let repo_name = path.file_name().unwrap().to_string_lossy().to_string();
                     let repo_resources = scanner::scan_category_dir(
-                        &path.to_string_lossy(), &category, Some(&repo_name),
+                        &path.to_string_lossy(), category, Some(&repo_name),
                     ).map_err(|e| e.to_string())?;
                     resources.extend(repo_resources);
                 }
             }
         }
     }
+
+    // Local repos
+    let local_entries = load_local_repos(&config.repo_path);
+    for entry in &local_entries {
+        let local_path = std::path::Path::new(&entry.path);
+        if local_path.exists() {
+            let repo_resources = scanner::scan_category_dir(
+                &entry.path, category, Some(&entry.name),
+            ).map_err(|e| e.to_string())?;
+            resources.extend(repo_resources);
+        }
+    }
+
+    Ok(resources)
+}
+
+#[tauri::command]
+pub fn scan_category(state: State<'_, AppState>, category: String) -> Result<Vec<Resource>, String> {
+    let config = state.config.lock().unwrap();
+    let mut resources = scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())?;
+    resources.extend(scan_repos_for_category(&config, &category)?);
     Ok(resources)
 }
 
@@ -50,22 +71,7 @@ pub fn refresh_category(
 ) -> Result<Vec<Resource>, String> {
     let config = state.config.lock().unwrap();
     let mut resources = scanner::scan_category_dir(&config.repo_path, &category, None).map_err(|e| e.to_string())?;
-    // Also scan repos
-    let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
-    if repos_dir.exists() {
-        if let Ok(entries) = std::fs::read_dir(&repos_dir) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.is_dir() && path.join(".git").exists() {
-                    let repo_name = path.file_name().unwrap().to_string_lossy().to_string();
-                    let repo_resources = scanner::scan_category_dir(
-                        &path.to_string_lossy(), &category, Some(&repo_name),
-                    ).map_err(|e| e.to_string())?;
-                    resources.extend(repo_resources);
-                }
-            }
-        }
-    }
+    resources.extend(scan_repos_for_category(&config, &category)?);
     Ok(resources)
 }
 
@@ -708,11 +714,45 @@ pub fn list_repos(state: State<'_, AppState>) -> Result<Vec<Repo>, String> {
 #[tauri::command]
 pub fn get_repo(state: State<'_, AppState>, repo_id: String) -> Result<Repo, String> {
     let config = state.config.lock().unwrap();
-    let local_path = platform::expand_tilde(&config.repo_path)
-        .join("repos")
-        .join(&repo_id);
-    let url = get_remote_url(&local_path).unwrap_or_default();
-    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path, "clone").map_err(|e| e.to_string())
+
+    // First check if it's a local repo
+    let local_entries = load_local_repos(&config.repo_path);
+    if let Some(entry) = local_entries.iter().find(|e| e.name == repo_id) {
+        let local_path = std::path::Path::new(&entry.path);
+        if !local_path.exists() {
+            return Err(format!("Local repository '{}' path no longer exists: {}", repo_id, entry.path));
+        }
+        match crate::git::build_local_repo(&repo_id, &entry.name, local_path) {
+            Ok(mut repo) => {
+                repo.created_at = entry.created_at.clone();
+                Ok(repo)
+            }
+            Err(_) => {
+                Ok(Repo {
+                    id: repo_id.clone(),
+                    name: entry.name.clone(),
+                    url: entry.path.clone(),
+                    local_path: entry.path.clone(),
+                    branch: String::new(),
+                    last_sync: None,
+                    has_changes: false,
+                    changed_files: vec![],
+                    created_at: entry.created_at.clone(),
+                    repo_type: "local".to_string(),
+                })
+            }
+        }
+    } else {
+        // Clone repo: look in repos/ directory
+        let local_path = platform::expand_tilde(&config.repo_path)
+            .join("repos")
+            .join(&repo_id);
+        if !local_path.exists() {
+            return Err(format!("Repository '{}' not found", repo_id));
+        }
+        let url = get_remote_url(&local_path).unwrap_or_default();
+        crate::git::build_repo(&repo_id, &repo_id, &url, &local_path, "clone").map_err(|e| e.to_string())
+    }
 }
 
 #[tauri::command]
@@ -723,6 +763,13 @@ pub fn pull_repo(
     force: bool,
 ) -> Result<Repo, String> {
     let config = state.config.lock().unwrap();
+
+    // Reject local repos
+    let local_entries = load_local_repos(&config.repo_path);
+    if local_entries.iter().any(|e| e.name == repo_id) {
+        return Err("Pull is not supported for local repositories".to_string());
+    }
+
     let local_path = platform::expand_tilde(&config.repo_path)
         .join("repos")
         .join(&repo_id);
@@ -752,6 +799,13 @@ pub fn switch_branch(
     branch: String,
 ) -> Result<Repo, String> {
     let config = state.config.lock().unwrap();
+
+    // Reject local repos
+    let local_entries = load_local_repos(&config.repo_path);
+    if local_entries.iter().any(|e| e.name == repo_id) {
+        return Err("Branch switching is not supported for local repositories".to_string());
+    }
+
     let local_path = platform::expand_tilde(&config.repo_path)
         .join("repos")
         .join(&repo_id);
@@ -777,11 +831,50 @@ pub fn get_repo_branches(
 #[tauri::command]
 pub fn delete_repo(state: State<'_, AppState>, repo_id: String) -> Result<(), String> {
     let config = state.config.lock().unwrap();
+
+    // Determine if this is a local or clone repo
+    let local_entries = load_local_repos(&config.repo_path);
+    if let Some(entry) = local_entries.iter().find(|e| e.name == repo_id) {
+        // Local repo: uninstall symlinks only, don't delete directory
+        let local_path = std::path::Path::new(&entry.path);
+        if local_path.exists() {
+            let repo_resources =
+                scanner::scan_repo_resources(local_path, &repo_id).map_err(|e| e.to_string())?;
+            for resource in &repo_resources {
+                for (_pid, pconfig) in &config.platforms {
+                    let is_global = platform::is_global_rule(pconfig, &resource.category, &resource.name);
+                    if !is_global && !pconfig.mappings.contains_key(&resource.category) {
+                        continue;
+                    }
+                    let sub_path = platform::sub_path_from_rel(&resource.rel_path);
+                    let source = local_path.join(&resource.rel_path);
+                    let user_target = if is_global {
+                        platform::resolve_global_rule_target(pconfig, "user", None)
+                            .map_err(|e| e.to_string())?
+                    } else {
+                        platform::resolve_target_path(pconfig, &resource.category, sub_path, "user", None)
+                            .map_err(|e| e.to_string())?
+                    };
+                    if matches!(
+                        symlink::check_target(&user_target, &source),
+                        symlink::LinkCheck::AlreadyLinked
+                    ) {
+                        let _ = symlink::remove_link(&user_target);
+                    }
+                }
+            }
+        }
+        // Remove from local_repos.json
+        let updated: Vec<LocalRepoEntry> = local_entries.iter().filter(|e| e.name != repo_id).cloned().collect();
+        save_local_repos(&config.repo_path, &updated)?;
+        return Ok(());
+    }
+
+    // Clone repo: existing logic (uninstall symlinks + delete directory)
     let local_path = platform::expand_tilde(&config.repo_path)
         .join("repos")
         .join(&repo_id);
 
-    // 1. Find and remove all installed symlinks from this repo
     let repo_resources =
         scanner::scan_repo_resources(&local_path, &repo_id).map_err(|e| e.to_string())?;
     for resource in &repo_resources {
@@ -808,7 +901,6 @@ pub fn delete_repo(state: State<'_, AppState>, repo_id: String) -> Result<(), St
         }
     }
 
-    // 2. Remove repo directory
     std::fs::remove_dir_all(&local_path).map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -819,9 +911,19 @@ pub fn get_repo_installations(
     repo_id: String,
 ) -> Result<Vec<RepoInstallation>, String> {
     let config = state.config.lock().unwrap();
-    let local_path = platform::expand_tilde(&config.repo_path)
-        .join("repos")
-        .join(&repo_id);
+
+    // Resolve local path
+    let local_path = {
+        let local_entries = load_local_repos(&config.repo_path);
+        if let Some(entry) = local_entries.iter().find(|e| e.name == repo_id) {
+            std::path::PathBuf::from(&entry.path)
+        } else {
+            platform::expand_tilde(&config.repo_path)
+                .join("repos")
+                .join(&repo_id)
+        }
+    };
+
     let repo_resources =
         scanner::scan_repo_resources(&local_path, &repo_id).map_err(|e| e.to_string())?;
     let mut installations = Vec::new();
