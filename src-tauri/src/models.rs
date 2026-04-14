@@ -138,6 +138,12 @@ pub struct Repo {
     pub has_changes: bool,
     pub changed_files: Vec<String>,
     pub created_at: String,
+    #[serde(default = "default_repo_type")]
+    pub repo_type: String,
+}
+
+fn default_repo_type() -> String {
+    "clone".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

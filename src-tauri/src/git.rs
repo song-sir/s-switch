@@ -166,7 +166,7 @@ pub fn switch_branch(repo: &Repository, branch: &str) -> Result<(), AppError> {
 }
 
 /// Build a Repo model from an opened repository + DB id
-pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path) -> Result<Repo, AppError> {
+pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path, repo_type: &str) -> Result<Repo, AppError> {
     let repo = open_repo(local_path)?;
     let branch = get_current_branch(&repo)?;
     let (has_changes, changed_files) = get_status(&repo)?;
@@ -181,5 +181,6 @@ pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path) -> Result<
         has_changes,
         changed_files,
         created_at: String::new(),
+        repo_type: repo_type.to_string(),
     })
 }

@@ -577,7 +577,7 @@ pub fn clone_repo(
     .map_err(|e| e.to_string())?;
     crate::git::write_last_sync(&local_path);
     let repo =
-        crate::git::build_repo(&repo_name, &repo_name, &url, &local_path).map_err(|e| e.to_string())?;
+        crate::git::build_repo(&repo_name, &repo_name, &url, &local_path, "clone").map_err(|e| e.to_string())?;
     Ok(Repo {
         created_at: chrono::Utc::now().to_rfc3339(),
         ..repo
@@ -601,7 +601,7 @@ pub fn list_repos(state: State<'_, AppState>) -> Result<Vec<Repo>, String> {
             let id = name.clone();
             let url = get_remote_url(&path).unwrap_or_default();
             let repo =
-                crate::git::build_repo(&id, &name, &url, &path).map_err(|e| e.to_string())?;
+                crate::git::build_repo(&id, &name, &url, &path, "clone").map_err(|e| e.to_string())?;
             repos.push(repo);
         }
     }
@@ -615,7 +615,7 @@ pub fn get_repo(state: State<'_, AppState>, repo_id: String) -> Result<Repo, Str
         .join("repos")
         .join(&repo_id);
     let url = get_remote_url(&local_path).unwrap_or_default();
-    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path).map_err(|e| e.to_string())
+    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path, "clone").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -645,7 +645,7 @@ pub fn pull_repo(
     .map_err(|e| e.to_string())?;
     crate::git::write_last_sync(&local_path);
     let url = get_remote_url(&local_path).unwrap_or_default();
-    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path).map_err(|e| e.to_string())
+    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path, "clone").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -661,7 +661,7 @@ pub fn switch_branch(
     let repo = crate::git::open_repo(&local_path).map_err(|e| e.to_string())?;
     crate::git::switch_branch(&repo, &branch).map_err(|e| e.to_string())?;
     let url = get_remote_url(&local_path).unwrap_or_default();
-    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path).map_err(|e| e.to_string())
+    crate::git::build_repo(&repo_id, &repo_id, &url, &local_path, "clone").map_err(|e| e.to_string())
 }
 
 #[tauri::command]

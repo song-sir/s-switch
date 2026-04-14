@@ -106,6 +106,7 @@ export interface Repo {
   has_changes: boolean;
   changed_files: string[];
   created_at: string;
+  repo_type: "clone" | "local";
 }
 
 export interface RepoInstallation {
