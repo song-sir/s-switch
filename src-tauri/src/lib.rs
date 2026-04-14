@@ -3,6 +3,7 @@ mod config_profile;
 mod db;
 mod error;
 mod git;
+mod github;
 mod models;
 mod platform;
 mod scanner;
@@ -73,6 +74,10 @@ pub fn run() {
             // Project commands
             commands::get_project_installations,
             commands::uninstall_all_project_resources,
+            // Skills.sh integration commands
+            commands::fetch_repo_skills,
+            commands::download_skills,
+            commands::check_skills_exist,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
