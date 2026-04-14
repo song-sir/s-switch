@@ -10,6 +10,7 @@ pub enum AppError {
     Io(String),
     Db(String),
     Git(String),
+    GitHub(String),
 }
 
 impl std::fmt::Display for AppError {
@@ -23,6 +24,7 @@ impl std::fmt::Display for AppError {
             AppError::Io(msg) => write!(f, "IO error: {}", msg),
             AppError::Db(msg) => write!(f, "Database error: {}", msg),
             AppError::Git(msg) => write!(f, "Git error: {}", msg),
+            AppError::GitHub(msg) => write!(f, "GitHub error: {}", msg),
         }
     }
 }
