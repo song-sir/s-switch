@@ -82,5 +82,11 @@ pub fn get_migrations() -> Vec<Migration> {
             "#,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "add_repo_type",
+            sql: "ALTER TABLE repos ADD COLUMN repo_type TEXT NOT NULL DEFAULT 'clone';",
+            kind: MigrationKind::Up,
+        },
     ]
 }
