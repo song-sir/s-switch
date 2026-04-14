@@ -1,6 +1,7 @@
 use crate::error::AppError;
 use crate::models::{DownloadResult, SkillEntry};
 use serde::Deserialize;
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -67,14 +68,18 @@ pub fn parse_skill_source(source: &str) -> Result<ParsedSource, AppError> {
     )))
 }
 
+/// GitHub Trees API response
 #[derive(Deserialize)]
-struct GhContentItem {
-    name: String,
+struct GhTreeResponse {
+    tree: Vec<GhTreeItem>,
+    truncated: bool,
+}
+
+#[derive(Deserialize)]
+struct GhTreeItem {
+    path: String,
     #[serde(rename = "type")]
     item_type: String,
-    download_url: Option<String>,
-    path: String,
-    content: Option<String>,
 }
 
 const USER_AGENT: &str = "S-Switch/0.8.0";
@@ -86,25 +91,35 @@ fn gh_client() -> Result<reqwest::Client, AppError> {
         .map_err(|e| AppError::GitHub(e.to_string()))
 }
 
+/// Build a raw.githubusercontent.com URL (no API rate limit).
+fn raw_url(owner: &str, repo: &str, branch: &str, path: &str) -> String {
+    format!(
+        "https://raw.githubusercontent.com/{}/{}/{}/{}",
+        owner, repo, branch, path
+    )
+}
+
+/// Fetch the list of skills using Trees API (1 API call) + raw URLs (no API quota).
 pub async fn fetch_repo_skills(
     source: &str,
 ) -> Result<(Vec<SkillEntry>, Option<String>), AppError> {
     let parsed = parse_skill_source(source)?;
     let client = gh_client()?;
-    let url = format!(
-        "https://api.github.com/repos/{}/{}/contents/skills",
+
+    // One API call: get full repo tree
+    let tree_url = format!(
+        "https://api.github.com/repos/{}/{}/git/trees/HEAD?recursive=1",
         parsed.owner, parsed.repo
     );
-
     let resp = client
-        .get(&url)
+        .get(&tree_url)
         .send()
         .await
         .map_err(|e| AppError::GitHub(format!("Network error: {}", e)))?;
 
     if resp.status() == 404 {
         return Err(AppError::GitHub(
-            "Repository not found or has no skills/ directory.".into(),
+            "Repository not found.".into(),
         ));
     }
     if resp.status() == 403 {
@@ -119,57 +134,66 @@ pub async fn fetch_repo_skills(
         )));
     }
 
-    let items: Vec<GhContentItem> = resp
+    let tree_resp: GhTreeResponse = resp
         .json()
         .await
         .map_err(|e| AppError::GitHub(format!("Failed to parse response: {}", e)))?;
 
-    let mut skills = Vec::new();
-    for item in &items {
-        if item.item_type != "dir" {
-            continue;
+    // Find skill directories: entries matching "skills/*/SKILL.md"
+    let mut skill_names: Vec<String> = Vec::new();
+    let mut has_skills_dir = false;
+    for item in &tree_resp.tree {
+        if item.path.starts_with("skills/") {
+            has_skills_dir = true;
         }
-
-        let skill_md_url = format!(
-            "https://api.github.com/repos/{}/{}/contents/skills/{}/SKILL.md",
-            parsed.owner, parsed.repo, item.name
-        );
-        let md_resp = client.get(&skill_md_url).send().await;
-        let description = match md_resp {
-            Ok(r) if r.status().is_success() => {
-                let md_item: GhContentItem = r.json().await.unwrap_or(GhContentItem {
-                    name: String::new(),
-                    item_type: String::new(),
-                    download_url: None,
-                    path: String::new(),
-                    content: None,
-                });
-                md_item
-                    .content
-                    .and_then(|c| decode_base64_content(&c))
-                    .and_then(|text| extract_frontmatter_description(&text))
-                    .unwrap_or_default()
+        if item.item_type == "blob" && item.path.ends_with("/SKILL.md") {
+            if let Some(rest) = item.path.strip_prefix("skills/") {
+                // Only direct children: "skills/{name}/SKILL.md" (no deeper nesting)
+                let parts: Vec<&str> = rest.split('/').collect();
+                if parts.len() == 2 && parts[1] == "SKILL.md" {
+                    skill_names.push(parts[0].to_string());
+                }
             }
-            _ => String::new(),
-        };
-
-        let pre_selected = parsed.skill.as_deref() == Some(&item.name);
-        skills.push(SkillEntry {
-            name: item.name.clone(),
-            description,
-            pre_selected,
-        });
+        }
     }
 
-    if skills.is_empty() {
+    if !has_skills_dir {
+        return Err(AppError::GitHub(
+            "No skills/ directory found in this repository.".into(),
+        ));
+    }
+    if skill_names.is_empty() {
         return Err(AppError::GitHub(
             "No skills found in this repository's skills/ directory.".into(),
         ));
     }
 
+    // Fetch descriptions via raw.githubusercontent.com (no API quota)
+    let mut skills = Vec::new();
+    for name in &skill_names {
+        let md_url = raw_url(&parsed.owner, &parsed.repo, "HEAD", &format!("skills/{}/SKILL.md", name));
+        let description = match client.get(&md_url).send().await {
+            Ok(r) if r.status().is_success() => {
+                r.text()
+                    .await
+                    .ok()
+                    .and_then(|text| extract_frontmatter_description(&text))
+                    .unwrap_or_default()
+            }
+            _ => String::new(),
+        };
+        let pre_selected = parsed.skill.as_deref() == Some(name.as_str());
+        skills.push(SkillEntry {
+            name: name.clone(),
+            description,
+            pre_selected,
+        });
+    }
+
     Ok((skills, parsed.skill))
 }
 
+/// Download selected skills using the tree (already fetched) + raw URLs.
 pub async fn download_skills_from_repo<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     source: &str,
@@ -205,6 +229,72 @@ pub async fn download_skills_from_repo<R: tauri::Runtime>(
         }
     };
 
+    // One API call: get repo tree to find all files for selected skills
+    let tree_url = format!(
+        "https://api.github.com/repos/{}/{}/git/trees/HEAD?recursive=1",
+        parsed.owner, parsed.repo
+    );
+    let tree_resp = match client.get(&tree_url).send().await {
+        Ok(r) if r.status().is_success() => {
+            match r.json::<GhTreeResponse>().await {
+                Ok(t) => t,
+                Err(e) => {
+                    return skill_names
+                        .iter()
+                        .map(|n| DownloadResult {
+                            name: n.clone(),
+                            success: false,
+                            error: Some(format!("Failed to parse tree: {}", e)),
+                        })
+                        .collect();
+                }
+            }
+        }
+        Ok(r) => {
+            let status = r.status();
+            return skill_names
+                .iter()
+                .map(|n| DownloadResult {
+                    name: n.clone(),
+                    success: false,
+                    error: Some(format!("GitHub API error: {}", status)),
+                })
+                .collect();
+        }
+        Err(e) => {
+            return skill_names
+                .iter()
+                .map(|n| DownloadResult {
+                    name: n.clone(),
+                    success: false,
+                    error: Some(format!("Network error: {}", e)),
+                })
+                .collect();
+        }
+    };
+
+    // Build a set of requested skill prefixes for fast lookup
+    let requested: HashSet<&str> = skill_names.iter().map(|s| s.as_str()).collect();
+
+    // Group files by skill name
+    let mut skill_files: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+    for item in &tree_resp.tree {
+        if item.item_type != "blob" {
+            continue;
+        }
+        if let Some(rest) = item.path.strip_prefix("skills/") {
+            if let Some(slash_pos) = rest.find('/') {
+                let skill_name = &rest[..slash_pos];
+                if requested.contains(skill_name) {
+                    skill_files
+                        .entry(skill_name.to_string())
+                        .or_default()
+                        .push(item.path.clone());
+                }
+            }
+        }
+    }
+
     let total = skill_names.len();
     let mut results = Vec::new();
 
@@ -218,11 +308,12 @@ pub async fn download_skills_from_repo<R: tauri::Runtime>(
             }),
         );
 
-        let result = download_single_skill(
+        let result = download_single_skill_raw(
             &client,
             &parsed.owner,
             &parsed.repo,
             skill_name,
+            skill_files.get(skill_name.as_str()).map(|v| v.as_slice()).unwrap_or(&[]),
             dest_dir,
         )
         .await;
@@ -253,11 +344,13 @@ pub async fn download_skills_from_repo<R: tauri::Runtime>(
     results
 }
 
-async fn download_single_skill(
+/// Download a single skill using raw.githubusercontent.com URLs (no API quota).
+async fn download_single_skill_raw(
     client: &reqwest::Client,
     owner: &str,
     repo: &str,
     skill_name: &str,
+    file_paths: &[String],
     dest_dir: &Path,
 ) -> Result<(), AppError> {
     let skill_dest = dest_dir.join(skill_name);
@@ -266,90 +359,41 @@ async fn download_single_skill(
         fs::remove_dir_all(&skill_dest)
             .map_err(|e| AppError::Io(format!("Failed to remove existing skill: {}", e)))?;
     }
-    fs::create_dir_all(&skill_dest)?;
 
-    let url = format!(
-        "https://api.github.com/repos/{}/{}/contents/skills/{}",
-        owner, repo, skill_name
-    );
-    let resp = client
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| AppError::GitHub(format!("Network error: {}", e)))?;
+    let prefix = format!("skills/{}/", skill_name);
 
-    if !resp.status().is_success() {
-        return Err(AppError::GitHub(format!(
-            "Failed to list skill '{}': {}",
-            skill_name,
-            resp.status()
-        )));
+    for file_path in file_paths {
+        let rel = file_path.strip_prefix(&prefix).unwrap_or(file_path);
+        let local_path = skill_dest.join(rel);
+
+        // Ensure parent directory exists
+        if let Some(parent) = local_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+
+        let url = raw_url(owner, repo, "HEAD", file_path);
+        let resp = client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| AppError::GitHub(format!("Download error: {}", e)))?;
+
+        if !resp.status().is_success() {
+            return Err(AppError::GitHub(format!(
+                "Failed to download '{}': {}",
+                file_path,
+                resp.status()
+            )));
+        }
+
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|e| AppError::GitHub(format!("Read error: {}", e)))?;
+        fs::write(&local_path, &bytes)?;
     }
 
-    let items: Vec<GhContentItem> = resp
-        .json()
-        .await
-        .map_err(|e| AppError::GitHub(format!("Parse error: {}", e)))?;
-
-    download_directory_contents(client, owner, repo, &items, &skill_dest).await
-}
-
-fn download_directory_contents<'a>(
-    client: &'a reqwest::Client,
-    owner: &'a str,
-    repo: &'a str,
-    items: &'a [GhContentItem],
-    local_dir: &'a Path,
-) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), AppError>> + Send + 'a>> {
-    Box::pin(async move {
-        for item in items {
-            let local_path = local_dir.join(&item.name);
-
-            if item.item_type == "dir" {
-                fs::create_dir_all(&local_path)?;
-                let url = format!(
-                    "https://api.github.com/repos/{}/{}/contents/{}",
-                    owner, repo, item.path
-                );
-                let resp = client
-                    .get(&url)
-                    .send()
-                    .await
-                    .map_err(|e| AppError::GitHub(format!("Network error: {}", e)))?;
-                if resp.status().is_success() {
-                    let sub_items: Vec<GhContentItem> = resp
-                        .json()
-                        .await
-                        .map_err(|e| AppError::GitHub(format!("Parse error: {}", e)))?;
-                    download_directory_contents(client, owner, repo, &sub_items, &local_path)
-                        .await?;
-                }
-            } else if item.item_type == "file" {
-                if let Some(dl_url) = &item.download_url {
-                    let file_resp = client
-                        .get(dl_url)
-                        .send()
-                        .await
-                        .map_err(|e| AppError::GitHub(format!("Download error: {}", e)))?;
-                    let bytes = file_resp
-                        .bytes()
-                        .await
-                        .map_err(|e| AppError::GitHub(format!("Read error: {}", e)))?;
-                    fs::write(&local_path, &bytes)?;
-                }
-            }
-        }
-        Ok(())
-    })
-}
-
-fn decode_base64_content(encoded: &str) -> Option<String> {
-    use base64::Engine;
-    let cleaned = encoded.replace('\n', "");
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(cleaned)
-        .ok()?;
-    String::from_utf8(bytes).ok()
+    Ok(())
 }
 
 fn extract_frontmatter_description(content: &str) -> Option<String> {
