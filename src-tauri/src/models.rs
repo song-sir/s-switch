@@ -154,3 +154,18 @@ pub struct RepoInstallation {
     pub project_id: Option<String>,
     pub symlink_path: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SkillEntry {
+    pub name: String,
+    pub description: String,
+    #[serde(default)]
+    pub pre_selected: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DownloadResult {
+    pub name: String,
+    pub success: bool,
+    pub error: Option<String>,
+}
