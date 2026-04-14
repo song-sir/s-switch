@@ -85,7 +85,12 @@ pub fn refresh_all(state: State<'_, AppState>) -> Result<Vec<Resource>, String> 
 pub fn preview_resource(state: State<'_, AppState>, rel_path: String, repo_name: Option<String>) -> Result<String, String> {
     let config = state.config.lock().unwrap();
     let full_path = if let Some(ref repo) = repo_name {
-        platform::expand_tilde(&config.repo_path).join("repos").join(repo).join(&rel_path)
+        let local_entries = load_local_repos(&config.repo_path);
+        if let Some(entry) = local_entries.iter().find(|e| e.name == *repo) {
+            std::path::PathBuf::from(&entry.path).join(&rel_path)
+        } else {
+            platform::expand_tilde(&config.repo_path).join("repos").join(repo).join(&rel_path)
+        }
     } else {
         platform::expand_tilde(&config.repo_path).join(&rel_path)
     };
@@ -132,10 +137,15 @@ pub fn install_resource(
 
     let sub_path = platform::sub_path_from_rel(&resource_rel_path);
     let source = if let Some(ref repo) = repo_name {
-        platform::expand_tilde(&config.repo_path)
-            .join("repos")
-            .join(repo)
-            .join(&resource_rel_path)
+        let local_entries = load_local_repos(&config.repo_path);
+        if let Some(entry) = local_entries.iter().find(|e| e.name == *repo) {
+            std::path::PathBuf::from(&entry.path).join(&resource_rel_path)
+        } else {
+            platform::expand_tilde(&config.repo_path)
+                .join("repos")
+                .join(repo)
+                .join(&resource_rel_path)
+        }
     } else {
         platform::expand_tilde(&config.repo_path).join(&resource_rel_path)
     };
@@ -229,10 +239,15 @@ pub fn check_resource_installed(
     let config = state.config.lock().unwrap();
     let sub_path = platform::sub_path_from_rel(&resource_rel_path);
     let source = if let Some(ref repo) = repo_name {
-        platform::expand_tilde(&config.repo_path)
-            .join("repos")
-            .join(repo)
-            .join(&resource_rel_path)
+        let local_entries = load_local_repos(&config.repo_path);
+        if let Some(entry) = local_entries.iter().find(|e| e.name == *repo) {
+            std::path::PathBuf::from(&entry.path).join(&resource_rel_path)
+        } else {
+            platform::expand_tilde(&config.repo_path)
+                .join("repos")
+                .join(repo)
+                .join(&resource_rel_path)
+        }
     } else {
         platform::expand_tilde(&config.repo_path).join(&resource_rel_path)
     };
@@ -309,7 +324,12 @@ pub fn get_project_installations(
 
         let sub_path = platform::sub_path_from_rel(&resource.rel_path);
         let source = if let Some(ref repo_id) = resource.repo_id {
-            base.join("repos").join(repo_id).join(&resource.rel_path)
+            let local_entries = load_local_repos(&config.repo_path);
+            if let Some(entry) = local_entries.iter().find(|e| e.name == *repo_id) {
+                std::path::PathBuf::from(&entry.path).join(&resource.rel_path)
+            } else {
+                base.join("repos").join(repo_id).join(&resource.rel_path)
+            }
         } else {
             base.join(&resource.rel_path)
         };
@@ -349,7 +369,12 @@ pub fn uninstall_all_project_resources(
 
         let sub_path = platform::sub_path_from_rel(&resource.rel_path);
         let source = if let Some(ref repo_id) = resource.repo_id {
-            base.join("repos").join(repo_id).join(&resource.rel_path)
+            let local_entries = load_local_repos(&config.repo_path);
+            if let Some(entry) = local_entries.iter().find(|e| e.name == *repo_id) {
+                std::path::PathBuf::from(&entry.path).join(&resource.rel_path)
+            } else {
+                base.join("repos").join(repo_id).join(&resource.rel_path)
+            }
         } else {
             base.join(&resource.rel_path)
         };
@@ -470,7 +495,12 @@ pub fn save_resource_content(
 ) -> Result<(), String> {
     let config = state.config.lock().unwrap();
     let full_path = if let Some(ref repo) = repo_name {
-        platform::expand_tilde(&config.repo_path).join("repos").join(repo).join(&rel_path)
+        let local_entries = load_local_repos(&config.repo_path);
+        if let Some(entry) = local_entries.iter().find(|e| e.name == *repo) {
+            std::path::PathBuf::from(&entry.path).join(&rel_path)
+        } else {
+            platform::expand_tilde(&config.repo_path).join("repos").join(repo).join(&rel_path)
+        }
     } else {
         platform::expand_tilde(&config.repo_path).join(&rel_path)
     };
@@ -984,4 +1014,52 @@ fn save_local_repos(repo_base: &str, entries: &[LocalRepoEntry]) -> Result<(), S
     }
     let json = serde_json::to_string_pretty(entries).map_err(|e| e.to_string())?;
     std::fs::write(&path, json).map_err(|e| e.to_string())
+}
+
+// --- Skills.sh integration commands ---
+
+#[tauri::command]
+pub async fn fetch_repo_skills(source: String) -> Result<Vec<crate::models::SkillEntry>, String> {
+    crate::github::fetch_repo_skills(&source)
+        .await
+        .map(|(skills, _)| skills)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn download_skills(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    source: String,
+    skills: Vec<String>,
+) -> Result<Vec<crate::models::DownloadResult>, String> {
+    let config = state.config.lock().unwrap().clone();
+    let repo_path = platform::expand_tilde(&config.repo_path);
+    let skills_dir = repo_path.join("skills");
+
+    if !skills_dir.exists() {
+        std::fs::create_dir_all(&skills_dir).map_err(|e| e.to_string())?;
+    }
+
+    let results =
+        crate::github::download_skills_from_repo(&app, &source, &skills, &skills_dir).await;
+
+    Ok(results)
+}
+
+#[tauri::command]
+pub fn check_skills_exist(
+    state: State<'_, AppState>,
+    names: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let config = state.config.lock().unwrap();
+    let repo_path = platform::expand_tilde(&config.repo_path);
+    let skills_dir = repo_path.join("skills");
+
+    let existing: Vec<String> = names
+        .into_iter()
+        .filter(|name| skills_dir.join(name).exists())
+        .collect();
+
+    Ok(existing)
 }
