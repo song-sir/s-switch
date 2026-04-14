@@ -1058,7 +1058,7 @@ pub fn check_skills_exist(
 
     let existing: Vec<String> = names
         .into_iter()
-        .filter(|name| skills_dir.join(name).exists())
+        .filter(|name| skills_dir.join(name).join("SKILL.md").exists())
         .collect();
 
     Ok(existing)

@@ -345,6 +345,7 @@ pub async fn download_skills_from_repo<R: tauri::Runtime>(
 }
 
 /// Download a single skill using raw.githubusercontent.com URLs (no API quota).
+/// Cleans up the destination directory on failure to avoid ghost entries.
 async fn download_single_skill_raw(
     client: &reqwest::Client,
     owner: &str,
@@ -360,13 +361,37 @@ async fn download_single_skill_raw(
             .map_err(|e| AppError::Io(format!("Failed to remove existing skill: {}", e)))?;
     }
 
+    if file_paths.is_empty() {
+        return Err(AppError::GitHub(format!(
+            "No files found for skill '{}'",
+            skill_name
+        )));
+    }
+
+    let result = download_skill_files(client, owner, repo, skill_name, file_paths, &skill_dest).await;
+
+    // Clean up on failure to avoid ghost directories
+    if result.is_err() && skill_dest.exists() {
+        let _ = fs::remove_dir_all(&skill_dest);
+    }
+
+    result
+}
+
+async fn download_skill_files(
+    client: &reqwest::Client,
+    owner: &str,
+    repo: &str,
+    skill_name: &str,
+    file_paths: &[String],
+    skill_dest: &Path,
+) -> Result<(), AppError> {
     let prefix = format!("skills/{}/", skill_name);
 
     for file_path in file_paths {
         let rel = file_path.strip_prefix(&prefix).unwrap_or(file_path);
         let local_path = skill_dest.join(rel);
 
-        // Ensure parent directory exists
         if let Some(parent) = local_path.parent() {
             fs::create_dir_all(parent)?;
         }
