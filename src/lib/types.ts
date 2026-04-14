@@ -116,3 +116,15 @@ export interface RepoInstallation {
   project_id: string | null;
   symlink_path: string;
 }
+
+export interface SkillEntry {
+  name: string;
+  description: string;
+  pre_selected: boolean;
+}
+
+export interface DownloadResult {
+  name: string;
+  success: boolean;
+  error: string | null;
+}

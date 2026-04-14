@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus, ConfigProfile, ConfigMeta, Repo, RepoInstallation } from "./types";
+import type { Resource, Installation, Project, PlatformStatus, AppConfig, HealthReport, ProjectRef, InstallStatus, ConfigProfile, ConfigMeta, Repo, RepoInstallation, SkillEntry, DownloadResult } from "./types";
 
 export const api = {
   scanCategory: (category: string) => invoke<Resource[]>("scan_category", { category }),
@@ -40,6 +40,8 @@ export const api = {
   // Git repo commands
   cloneRepo: (url: string, name?: string) =>
     invoke<Repo>("clone_repo", { url, name: name ?? null }),
+  registerLocalRepo: (path: string) =>
+    invoke<Repo>("register_local_repo", { path }),
   listRepos: () => invoke<Repo[]>("list_repos"),
   getRepo: (repoId: string) => invoke<Repo>("get_repo", { repoId }),
   pullRepo: (repoId: string, force: boolean) =>
@@ -57,4 +59,11 @@ export const api = {
     invoke<RepoInstallation[]>("get_project_installations", { projectPath, projectId }),
   uninstallAllProjectResources: (projectPath: string) =>
     invoke<number>("uninstall_all_project_resources", { projectPath }),
+  // Skills.sh integration commands
+  fetchRepoSkills: (source: string) =>
+    invoke<SkillEntry[]>("fetch_repo_skills", { source }),
+  downloadSkills: (source: string, skills: string[]) =>
+    invoke<DownloadResult[]>("download_skills", { source, skills }),
+  checkSkillsExist: (names: string[]) =>
+    invoke<string[]>("check_skills_exist", { names }),
 };
