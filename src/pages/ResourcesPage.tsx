@@ -5,6 +5,7 @@ import { useResources } from "../hooks/useResources";
 import { Header } from "../components/layout/Header";
 import { ResourceList } from "../components/resource/ResourceList";
 import { ImportDialog } from "../components/resource/ImportDialog";
+import { SkillAddDialog } from "../components/resource/SkillAddDialog";
 import { useAppStore } from "../stores/appStore";
 import { api } from "../lib/tauri";
 import type { Category } from "../lib/types";
@@ -20,6 +21,7 @@ export function ResourcesPage() {
   const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showSkillAdd, setShowSkillAdd] = useState(false);
   const showToast = useAppStore((s) => s.showToast);
 
   // Sort: global rules first, then alphabetical
@@ -63,10 +65,20 @@ export function ResourcesPage() {
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
         actions={
-          <button onClick={() => setShowImport(true)}
-            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700">
-            + Import
-          </button>
+          <div className="flex gap-2">
+            {(cat === "all" || cat === "skill") && (
+              <button
+                onClick={() => setShowSkillAdd(true)}
+                className="px-3 py-1.5 text-sm border border-blue-600 text-blue-600 rounded-md hover:bg-blue-50"
+              >
+                + skills.sh
+              </button>
+            )}
+            <button onClick={() => setShowImport(true)}
+              className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700">
+              + Import
+            </button>
+          </div>
         }
       />
       <ResourceList resources={sortedResources} isLoading={isLoading} />
@@ -75,6 +87,15 @@ export function ResourcesPage() {
           onClose={() => setShowImport(false)}
           onSuccess={handleImportSuccess}
           defaultCategory={cat !== "all" ? (cat as Category) : undefined}
+        />
+      )}
+      {showSkillAdd && (
+        <SkillAddDialog
+          onClose={() => setShowSkillAdd(false)}
+          onSuccess={async () => {
+            setShowSkillAdd(false);
+            await refresh();
+          }}
         />
       )}
     </div>
