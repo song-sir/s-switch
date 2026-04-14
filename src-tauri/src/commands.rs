@@ -557,6 +557,43 @@ pub fn get_config_meta(
 // ===== Git repo commands =====
 
 #[tauri::command]
+pub fn register_local_repo(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Repo, String> {
+    let config = state.config.lock().unwrap();
+
+    // Expand ~ and resolve to absolute path
+    let expanded = platform::expand_tilde(&path);
+    let canonical = expanded.canonicalize().map_err(|e| format!("Invalid path '{}': {}", path, e))?;
+
+    if !canonical.is_dir() {
+        return Err(format!("Path is not a directory: {}", path));
+    }
+
+    // Extract name from directory name
+    let name = canonical
+        .file_name()
+        .ok_or("Cannot extract directory name from path")?
+        .to_string_lossy()
+        .to_string();
+
+    // Check for name collision in repos/ directory
+    let repos_dir = platform::expand_tilde(&config.repo_path).join("repos");
+    if repos_dir.join(&name).exists() {
+        return Err(format!("Repository '{}' already exists in repos directory", name));
+    }
+
+    // Build the Repo model
+    let repo = crate::git::build_local_repo(&name, &name, &canonical).map_err(|e| e.to_string())?;
+
+    Ok(Repo {
+        created_at: chrono::Utc::now().to_rfc3339(),
+        ..repo
+    })
+}
+
+#[tauri::command]
 pub fn clone_repo(
     app: tauri::AppHandle,
     state: State<'_, AppState>,

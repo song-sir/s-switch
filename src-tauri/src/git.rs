@@ -184,3 +184,42 @@ pub fn build_repo(id: &str, name: &str, url: &str, local_path: &Path, repo_type:
         repo_type: repo_type.to_string(),
     })
 }
+
+/// Build a Repo model from a local directory path (may or may not be a git repo)
+pub fn build_local_repo(id: &str, name: &str, path: &Path) -> Result<Repo, AppError> {
+    let canonical = path.canonicalize().map_err(|e| AppError::Io(format!("Cannot resolve path: {}", e)))?;
+    let path_str = canonical.to_string_lossy().to_string();
+
+    if canonical.join(".git").exists() {
+        // Has .git — use git2 to read status
+        let repo = open_repo(&canonical)?;
+        let branch = get_current_branch(&repo).unwrap_or_default();
+        let (has_changes, changed_files) = get_status(&repo).unwrap_or((false, vec![]));
+        Ok(Repo {
+            id: id.to_string(),
+            name: name.to_string(),
+            url: path_str.clone(),
+            local_path: path_str,
+            branch,
+            last_sync: None,
+            has_changes,
+            changed_files,
+            created_at: String::new(),
+            repo_type: "local".to_string(),
+        })
+    } else {
+        // No .git — basic info only
+        Ok(Repo {
+            id: id.to_string(),
+            name: name.to_string(),
+            url: path_str.clone(),
+            local_path: path_str,
+            branch: String::new(),
+            last_sync: None,
+            has_changes: false,
+            changed_files: vec![],
+            created_at: String::new(),
+            repo_type: "local".to_string(),
+        })
+    }
+}

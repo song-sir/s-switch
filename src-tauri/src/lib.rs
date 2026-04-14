@@ -62,6 +62,7 @@ pub fn run() {
             commands::get_config_meta,
             // Git repo commands
             commands::clone_repo,
+            commands::register_local_repo,
             commands::list_repos,
             commands::get_repo,
             commands::pull_repo,
