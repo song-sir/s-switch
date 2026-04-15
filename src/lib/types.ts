@@ -39,6 +39,7 @@ export interface PlatformStatus {
 
 export interface AppConfig {
   repo_path: string;
+  minimize_to_tray: boolean;
   platforms: Record<string, PlatformConfig>;
 }
 

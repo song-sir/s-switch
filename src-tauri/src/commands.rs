@@ -1063,3 +1063,8 @@ pub fn check_skills_exist(
 
     Ok(existing)
 }
+
+#[tauri::command]
+pub fn rebuild_tray_menu(app_handle: tauri::AppHandle) -> Result<(), String> {
+    crate::tray::rebuild_tray_menu(&app_handle).map_err(|e| e.to_string())
+}

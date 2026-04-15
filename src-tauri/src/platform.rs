@@ -15,6 +15,7 @@ pub fn expand_tilde(path: &str) -> PathBuf {
 pub fn default_config() -> AppConfig {
     let json = r#"{
         "repo_path": "~/.s-switch",
+        "minimize_to_tray": false,
         "platforms": {
             "claude_code": {
                 "name": "Claude Code",

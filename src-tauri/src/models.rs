@@ -48,6 +48,8 @@ pub struct ScanState {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub repo_path: String,
+    #[serde(default)]
+    pub minimize_to_tray: bool,
     pub platforms: HashMap<String, PlatformConfig>,
 }
 

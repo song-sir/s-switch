@@ -8,6 +8,7 @@ mod models;
 mod platform;
 mod scanner;
 mod symlink;
+mod tray;
 
 use commands::AppState;
 use std::sync::Mutex;
@@ -25,6 +26,26 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_icon(icon);
             }
+
+            let app_handle = app.handle().clone();
+            tray::setup_tray(&app_handle).expect("Failed to setup system tray");
+
+            if let Some(window) = app.get_webview_window("main") {
+                let app_handle_close = app.handle().clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        let config = app_handle_close.state::<AppState>();
+                        let minimize = config.config.lock().unwrap().minimize_to_tray;
+                        if minimize {
+                            api.prevent_close();
+                            if let Some(win) = app_handle_close.get_webview_window("main") {
+                                let _ = win.hide();
+                            }
+                        }
+                    }
+                });
+            }
+
             Ok(())
         })
         .manage(AppState {
@@ -53,7 +74,6 @@ pub fn run() {
             commands::verify_links,
             commands::get_settings,
             commands::update_settings,
-            // Config profile commands
             commands::init_config_profiles,
             commands::list_config_profiles,
             commands::get_config_profile,
@@ -61,7 +81,6 @@ pub fn run() {
             commands::delete_config_profile,
             commands::apply_config_profile,
             commands::get_config_meta,
-            // Git repo commands
             commands::clone_repo,
             commands::register_local_repo,
             commands::list_repos,
@@ -71,13 +90,12 @@ pub fn run() {
             commands::get_repo_branches,
             commands::delete_repo,
             commands::get_repo_installations,
-            // Project commands
             commands::get_project_installations,
             commands::uninstall_all_project_resources,
-            // Skills.sh integration commands
             commands::fetch_repo_skills,
             commands::download_skills,
             commands::check_skills_exist,
+            commands::rebuild_tray_menu,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
