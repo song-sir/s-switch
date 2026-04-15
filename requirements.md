@@ -199,5 +199,10 @@ opencode 配置文件：~/.config/opencode/opencode.json
 
 1. 左下角的 Settings 前面应该显示 齿轮，可以查看当前项目下的 4.png
 
+1. git repos 不一定非从远程 github 仓库，也可以使用本地 git 仓库
+
+1. 支持添加 skills 的功能，例如从 skills.sh 浏览到想要安装到 skills 需要运行 npx skills add https://github.com/vercel-labs/skills --skill find-skills 这样的命令进行添加，但 skills 会被添加在 ~/.agents/skills/ 目录下不被该应用管理，所以需要实现一个支持添加 skills 的功能，统一在当前应用的 skills 资源中管理
+
+1. 现在实现系统托盘功能，可以在 settings 中开启或关闭“关闭时最小化到托盘”，点击托盘中的应用图标显示“打开主界面”、“Claude Code 快捷选择配置文件”、“OpenCode 快捷选择配置文件”、退出
 
 

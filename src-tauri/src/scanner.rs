@@ -5,6 +5,15 @@ use std::fs;
 use std::path::Path;
 use uuid::Uuid;
 
+#[derive(serde::Deserialize)]
+struct LocalRepoEntryInner {
+    name: String,
+    #[allow(dead_code)]
+    path: String,
+    #[allow(dead_code)]
+    created_at: String,
+}
+
 pub fn scan_category_dir(repo_path: &str, category: &str, repo_id: Option<&str>) -> Result<Vec<Resource>, AppError> {
     let repo = expand_tilde(repo_path);
     let category_dir = repo.join(category_to_dirname(category));
@@ -252,7 +261,7 @@ pub fn scan_all_with_repos(base_path: &str) -> Result<Vec<Resource>, AppError> {
         all.extend(resources);
     }
 
-    // 2. Scan repos directory
+    // 2. Scan clone repos directory
     let repos_dir = crate::platform::expand_tilde(base_path).join("repos");
     if repos_dir.exists() {
         if let Ok(entries) = std::fs::read_dir(&repos_dir) {
@@ -263,6 +272,22 @@ pub fn scan_all_with_repos(base_path: &str) -> Result<Vec<Resource>, AppError> {
                     let repo_id = repo_name.clone();
                     let repo_resources = scan_repo_resources(&path, &repo_id)?;
                     all.extend(repo_resources);
+                }
+            }
+        }
+    }
+
+    // 3. Scan local repos from manifest
+    let local_repos_path = repos_dir.join("local_repos.json");
+    if local_repos_path.exists() {
+        if let Ok(content) = std::fs::read_to_string(&local_repos_path) {
+            if let Ok(entries) = serde_json::from_str::<Vec<LocalRepoEntryInner>>(&content) {
+                for entry in entries {
+                    let local_path = std::path::Path::new(&entry.path);
+                    if local_path.exists() {
+                        let repo_resources = scan_repo_resources(local_path, &entry.name)?;
+                        all.extend(repo_resources);
+                    }
                 }
             }
         }

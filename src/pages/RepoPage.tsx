@@ -85,6 +85,8 @@ export function RepoPage() {
   const [pullError, setPullError] = useState<string[] | null>(null);
   const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
 
+  const isLocal = repo?.repo_type === "local";
+
   const handlePull = async () => {
     try {
       await pullMutation.mutateAsync({ repoId: repoId!, force: false });
@@ -126,11 +128,11 @@ export function RepoPage() {
     if (!repoId) return;
     try {
       await deleteMutation.mutateAsync(repoId);
-      showToast("Repository deleted", "success");
+      showToast(isLocal ? "Reference removed" : "Repository deleted", "success");
       navigate("/resources/all");
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
-      showToast(`Delete failed: ${msg}`, "error");
+      showToast(`${isLocal ? "Remove" : "Delete"} failed: ${msg}`, "error");
     }
   };
 
@@ -143,17 +145,26 @@ export function RepoPage() {
         title={repo.name}
         actions={
           <div className="flex items-center gap-2">
-            <button onClick={handlePull} disabled={pullMutation.isPending}
-              className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
-              {pullMutation.isPending ? "Pulling..." : "Pull"}
-            </button>
-            <button onClick={() => openUrl(repo.url)}
-              className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">
-              GitHub
-            </button>
+            {!isLocal && (
+              <button onClick={handlePull} disabled={pullMutation.isPending}
+                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                {pullMutation.isPending ? "Pulling..." : "Pull"}
+              </button>
+            )}
+            {isLocal ? (
+              <button onClick={() => openUrl(`file://${repo.local_path}`)}
+                className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">
+                Open
+              </button>
+            ) : (
+              <button onClick={() => openUrl(repo.url)}
+                className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50">
+                GitHub
+              </button>
+            )}
             <button onClick={() => setShowDeleteDialog(true)}
               className="px-3 py-1.5 text-sm text-red-600 border border-red-300 rounded-md hover:bg-red-50">
-              Delete
+              {isLocal ? "Remove" : "Delete"}
             </button>
           </div>
         }
@@ -163,45 +174,61 @@ export function RepoPage() {
       <div className="bg-white border border-gray-200 rounded-lg p-4 mb-6 space-y-2">
         <div className="flex items-center gap-2 mb-2">
           <h2 className="text-lg font-semibold">{repo.name}</h2>
-          <span className="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">Git Repo</span>
+          <span className="text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-600">
+            {isLocal ? "Local Repo" : "Git Repo"}
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="col-span-2">
-            <span className="text-gray-500">URL</span>
-            <p className="font-mono text-xs truncate" title={repo.url}>{repo.url || "(unknown)"}</p>
+            <span className="text-gray-500">{isLocal ? "Path" : "URL"}</span>
+            <p className="font-mono text-xs truncate" title={isLocal ? repo.local_path : repo.url}>
+              {isLocal ? repo.local_path : (repo.url || "(unknown)")}
+            </p>
           </div>
-          <div className="col-span-2">
-            <span className="text-gray-500">Path</span>
-            <p className="font-mono text-xs truncate">{repo.local_path}</p>
-          </div>
+          {!isLocal && (
+            <div className="col-span-2">
+              <span className="text-gray-500">Path</span>
+              <p className="font-mono text-xs truncate">{repo.local_path}</p>
+            </div>
+          )}
           <div>
             <span className="text-gray-500">Branch</span>
             <div className="flex items-center gap-1 mt-0.5">
-              {selectedBranch !== null ? (
-                <select value={selectedBranch} onChange={() => setSelectedBranch(null)}
+              {isLocal && !repo.branch ? (
+                <span className="text-xs text-gray-400">&mdash;</span>
+              ) : !isLocal && selectedBranch !== null ? (
+                <select value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}
                   onBlur={() => { if (selectedBranch !== repo.branch) handleBranchChange(selectedBranch); }}
                   onKeyDown={(e) => { if (e.key === "Enter") { if (selectedBranch !== repo.branch) handleBranchChange(selectedBranch); setSelectedBranch(null); } if (e.key === "Escape") setSelectedBranch(null); }}
                   autoFocus className="text-xs border border-blue-300 rounded px-1 py-0.5 focus:outline-none">
                   {branches.map((b) => <option key={b} value={b}>{b}</option>)}
                 </select>
-              ) : (
+              ) : !isLocal ? (
                 <button onClick={() => setSelectedBranch(repo.branch)}
                   className="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded hover:bg-gray-200">
                   {repo.branch} &#9660;
                 </button>
+              ) : (
+                <span className="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded">
+                  {repo.branch}
+                </span>
               )}
             </div>
           </div>
-          <div>
-            <span className="text-gray-500">Status</span>
-            <p className={`text-xs ${repo.has_changes ? "text-amber-600" : "text-green-600"}`}>
-              {repo.has_changes ? `\u25CF ${repo.changed_files.length} modified files` : "\u25CF Clean"}
-            </p>
-          </div>
-          <div>
-            <span className="text-gray-500">Last Sync</span>
-            <p className="text-xs">{repo.last_sync ? new Date(repo.last_sync).toLocaleString() : "Never"}</p>
-          </div>
+          {!(isLocal && !repo.branch) && (
+            <div>
+              <span className="text-gray-500">Status</span>
+              <p className={`text-xs ${repo.has_changes ? "text-amber-600" : "text-green-600"}`}>
+                {repo.has_changes ? `\u25CF ${repo.changed_files.length} modified files` : "\u25CF Clean"}
+              </p>
+            </div>
+          )}
+          {!isLocal && (
+            <div>
+              <span className="text-gray-500">Last Sync</span>
+              <p className="text-xs">{repo.last_sync ? new Date(repo.last_sync).toLocaleString() : "Never"}</p>
+            </div>
+          )}
           <div className="col-span-2">
             <span className="text-gray-500">Resources</span>
             <div className="flex gap-3 mt-0.5 text-xs">

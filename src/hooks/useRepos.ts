@@ -28,6 +28,17 @@ export function useCloneRepo() {
   });
 }
 
+export function useRegisterLocalRepo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (path: string) => api.registerLocalRepo(path),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["repos"] });
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+    },
+  });
+}
+
 export function usePullRepo() {
   const queryClient = useQueryClient();
   return useMutation({
