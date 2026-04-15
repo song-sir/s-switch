@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/tauri";
 
+
 export function useInitConfigProfiles(platformId: string) {
   return useQuery({
     queryKey: ["config-meta", platformId],
@@ -33,6 +34,7 @@ export function useSaveConfigProfile(platformId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["config-profiles", platformId] });
       queryClient.invalidateQueries({ queryKey: ["config-profile", platformId] });
+      api.rebuildTrayMenu().catch(() => {});
     },
   });
 }
@@ -44,6 +46,7 @@ export function useDeleteConfigProfile(platformId: string) {
       api.deleteConfigProfile(platformId, profileName),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["config-profiles", platformId] });
+      api.rebuildTrayMenu().catch(() => {});
     },
   });
 }
@@ -57,6 +60,7 @@ export function useApplyConfigProfile(platformId: string) {
       queryClient.invalidateQueries({ queryKey: ["config-profiles", platformId] });
       queryClient.invalidateQueries({ queryKey: ["config-profile", platformId] });
       queryClient.invalidateQueries({ queryKey: ["config-meta", platformId] });
+      api.rebuildTrayMenu().catch(() => {});
     },
   });
 }

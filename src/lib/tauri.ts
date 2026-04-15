@@ -66,4 +66,6 @@ export const api = {
     invoke<DownloadResult[]>("download_skills", { source, skills }),
   checkSkillsExist: (names: string[]) =>
     invoke<string[]>("check_skills_exist", { names }),
+  // Tray commands
+  rebuildTrayMenu: () => invoke<void>("rebuild_tray_menu"),
 };
