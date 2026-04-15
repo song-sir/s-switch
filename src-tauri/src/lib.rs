@@ -12,7 +12,7 @@ mod tray;
 
 use commands::AppState;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -97,6 +97,18 @@ pub fn run() {
             commands::check_skills_exist,
             commands::rebuild_tray_menu,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            if let RunEvent::ExitRequested { api, .. } = &event {
+                // When minimize_to_tray is enabled and window is hidden,
+                // Tauri fires ExitRequested because no visible windows remain.
+                // Prevent the app from exiting so it stays alive in the tray.
+                let state = app_handle.state::<AppState>();
+                let minimize = state.config.lock().unwrap().minimize_to_tray;
+                if minimize {
+                    api.prevent_exit();
+                }
+            }
+        });
 }
