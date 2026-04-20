@@ -512,6 +512,25 @@ pub fn import_from_local(
     Ok(name)
 }
 
+#[tauri::command]
+pub fn check_resource_exists(
+    state: State<'_, AppState>,
+    category: String,
+    name: String,
+) -> bool {
+    let config = state.config.lock().unwrap();
+    let repo = platform::expand_tilde(&config.repo_path);
+
+    let dirname = match category.as_str() {
+        "skill" => "skills",
+        "agent" => "agents",
+        "rule" => "rules",
+        "command" => "commands",
+        _ => return false,
+    };
+    repo.join(dirname).join(&name).exists()
+}
+
 fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
     fs::create_dir_all(dst)?;
     for entry in fs::read_dir(src)? {

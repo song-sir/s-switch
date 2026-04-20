@@ -70,6 +70,7 @@ pub fn run() {
             commands::check_resource_installed,
             commands::register_project,
             commands::import_from_local,
+            commands::check_resource_exists,
             commands::list_platforms,
             commands::verify_links,
             commands::get_settings,
