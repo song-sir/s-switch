@@ -107,14 +107,79 @@ pub fn preview_resource(state: State<'_, AppState>, rel_path: String, repo_name:
 }
 
 #[tauri::command]
-pub fn delete_resource(state: State<'_, AppState>, rel_path: String) -> Result<(), String> {
+pub fn delete_resource(
+    state: State<'_, AppState>,
+    category: String,
+    name: String,
+    project_paths: Vec<ProjectRef>,
+) -> Result<(), String> {
     let config = state.config.lock().unwrap();
-    let full_path = platform::expand_tilde(&config.repo_path).join(&rel_path);
-    if full_path.is_dir() {
-        fs::remove_dir_all(&full_path).map_err(|e| e.to_string())
-    } else {
-        fs::remove_file(&full_path).map_err(|e| e.to_string())
+    let repo = platform::expand_tilde(&config.repo_path);
+
+    let dirname = match category.as_str() {
+        "skill" => "skills",
+        "agent" => "agents",
+        "rule" => "rules",
+        "command" => "commands",
+        _ => return Err(format!("Unknown category: {}", category)),
+    };
+    let source_path = repo.join(dirname).join(&name);
+
+    if !source_path.exists() {
+        return Err(format!("Resource not found: {}/{}", category, name));
     }
+
+    let rel_path = format!("{}/{}", dirname, name);
+    let is_dir = source_path.is_dir();
+
+    // Auto-uninstall all active symlinks across all platforms and scopes
+    for (_pid, pconfig) in &config.platforms {
+        let is_global = platform::is_global_rule(pconfig, &category, &name);
+        if !is_global && !pconfig.mappings.contains_key(&category) {
+            continue;
+        }
+
+        let sub_path = platform::sub_path_from_rel(&rel_path);
+
+        // Check user scope
+        let user_target = if is_global {
+            platform::resolve_global_rule_target(pconfig, "user", None)
+                .map_err(|e| e.to_string())?
+        } else {
+            platform::resolve_target_path(pconfig, &category, sub_path, "user", None)
+                .map_err(|e| e.to_string())?
+        };
+        if matches!(
+            symlink::check_target(&user_target, &source_path),
+            symlink::LinkCheck::AlreadyLinked
+        ) {
+            let _ = symlink::remove_link(&user_target);
+        }
+
+        // Check project scopes (skip global rules)
+        if !is_global {
+            for proj in &project_paths {
+                let proj_target = platform::resolve_target_path(
+                    pconfig, &category, sub_path, "project", Some(&proj.path),
+                ).map_err(|e| e.to_string())?;
+                if matches!(
+                    symlink::check_target(&proj_target, &source_path),
+                    symlink::LinkCheck::AlreadyLinked
+                ) {
+                    let _ = symlink::remove_link(&proj_target);
+                }
+            }
+        }
+    }
+
+    // Delete the source file/directory
+    if is_dir {
+        fs::remove_dir_all(&source_path).map_err(|e| e.to_string())?;
+    } else {
+        fs::remove_file(&source_path).map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
