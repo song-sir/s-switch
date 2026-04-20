@@ -7,8 +7,8 @@ export const api = {
   refreshAll: () => invoke<Resource[]>("refresh_all"),
   previewResource: (relPath: string, repoName?: string) => invoke<string>("preview_resource", { relPath, repoName: repoName ?? null }),
   saveResourceContent: (relPath: string, content: string, repoName?: string) => invoke<void>("save_resource_content", { relPath, content, repoName: repoName ?? null }),
-  deleteResource: (category: string, name: string, projectPaths: ProjectRef[]) =>
-    invoke<void>("delete_resource", { category, name, projectPaths }),
+  deleteResource: (relPath: string, category: string, name: string, projectPaths: ProjectRef[]) =>
+    invoke<void>("delete_resource", { relPath, category, name, projectPaths }),
   installResource: (params: {
     resourceName: string; resourceRelPath: string; resourceIsDir: boolean;
     category: string; platformId: string; scope: string; projectPath?: string; repoName?: string;

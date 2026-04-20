@@ -28,8 +28,8 @@ export function useResources(category: Category | "all") {
 export function useDeleteResource() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: { category: string; name: string; projectPaths: ProjectRef[] }) => {
-      await api.deleteResource(params.category, params.name, params.projectPaths);
+    mutationFn: async (params: { relPath: string; category: string; name: string; projectPaths: ProjectRef[] }) => {
+      await api.deleteResource(params.relPath, params.category, params.name, params.projectPaths);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["resources"] });

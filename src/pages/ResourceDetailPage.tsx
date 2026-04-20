@@ -153,6 +153,7 @@ export function ResourceDetailPage() {
     if (!resource) return;
     try {
       await deleteMutation.mutateAsync({
+        relPath: resource.rel_path,
         category: resource.category,
         name: resource.name,
         projectPaths: projectRefs,

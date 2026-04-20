@@ -109,27 +109,19 @@ pub fn preview_resource(state: State<'_, AppState>, rel_path: String, repo_name:
 #[tauri::command]
 pub fn delete_resource(
     state: State<'_, AppState>,
+    rel_path: String,
     category: String,
     name: String,
     project_paths: Vec<ProjectRef>,
 ) -> Result<(), String> {
     let config = state.config.lock().unwrap();
     let repo = platform::expand_tilde(&config.repo_path);
-
-    let dirname = match category.as_str() {
-        "skill" => "skills",
-        "agent" => "agents",
-        "rule" => "rules",
-        "command" => "commands",
-        _ => return Err(format!("Unknown category: {}", category)),
-    };
-    let source_path = repo.join(dirname).join(&name);
+    let source_path = repo.join(&rel_path);
 
     if !source_path.exists() {
-        return Err(format!("Resource not found: {}/{}", category, name));
+        return Err(format!("Resource not found: {}", rel_path));
     }
 
-    let rel_path = format!("{}/{}", dirname, name);
     let is_dir = source_path.is_dir();
 
     // Auto-uninstall all active symlinks across all platforms and scopes
@@ -177,6 +169,17 @@ pub fn delete_resource(
         fs::remove_dir_all(&source_path).map_err(|e| e.to_string())?;
     } else {
         fs::remove_file(&source_path).map_err(|e| e.to_string())?;
+    }
+
+    // Clean up empty parent directory (for child files of directory rules)
+    if let Some(parent) = source_path.parent() {
+        if parent != repo && parent.exists() {
+            if let Ok(entries) = fs::read_dir(parent) {
+                if entries.count() == 0 {
+                    let _ = fs::remove_dir(parent);
+                }
+            }
+        }
     }
 
     Ok(())

@@ -69,6 +69,7 @@ export function ResourcesPage() {
     const projectRefs = projects.map((p) => ({ id: p.id, path: p.path }));
     try {
       await deleteMutation.mutateAsync({
+        relPath: deleteTarget.rel_path,
         category: deleteTarget.category,
         name: deleteTarget.name,
         projectPaths: projectRefs,
