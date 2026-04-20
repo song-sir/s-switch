@@ -205,4 +205,14 @@ opencode 配置文件：~/.config/opencode/opencode.json
 
 1. 现在实现系统托盘功能，可以在 settings 中开启或关闭“关闭时最小化到托盘”，点击托盘中的应用图标显示“打开主界面”、“Claude Code 快捷选择配置文件”、“OpenCode 快捷选择配置文件”、退出
 
+1. RESOURCES 中 skills 、agents、rules、commands 没有删除逻辑，现在只能导入不能删除，增加删除逻辑
+2. 如果导入的 RESOURCES 已经存在，提示用户有重名 RESOURCES ，是否覆盖？
+
+1. 关于 rules 的删除逻辑需要修复，因为 rules 支持目录和文件两种方式，所以需要支持可以删除目录下的单个文件的逻辑
+
+1. 在 rules 中删除目录下单个 rule ，返回成功删除，但实际并没有被删除
+
+2. 在 rules 中目录下的 rule 文件增加一个删除按钮，现在每次都需要点击查看 rule 详情才能删除
+
+1. 修复在系统托盘中点击 “退出” 没有退出的问题
 

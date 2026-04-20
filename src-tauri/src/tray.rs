@@ -1,6 +1,8 @@
 use crate::commands::AppState;
 use crate::config_profile;
 use crate::error::AppError;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, Wry};
@@ -75,7 +77,10 @@ pub fn build_tray_menu(app: &AppHandle) -> Result<Menu<Wry>, AppError> {
 }
 
 /// Initialize the system tray.
-pub fn setup_tray(app: &AppHandle) -> Result<(), AppError> {
+pub fn setup_tray(
+    app: &AppHandle,
+    force_quit: Arc<AtomicBool>,
+) -> Result<(), AppError> {
     let menu = build_tray_menu(app)?;
 
     let icon_bytes = include_bytes!("../icons/32x32.png");
@@ -86,7 +91,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), AppError> {
         .icon(icon)
         .menu(&menu)
         .show_menu_on_left_click(true)
-        .on_menu_event(|app, event| {
+        .on_menu_event(move |app, event| {
             let id = event.id().as_ref();
             match id {
                 "open" => {
@@ -97,6 +102,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), AppError> {
                     }
                 }
                 "quit" => {
+                    force_quit.store(true, Ordering::Relaxed);
                     app.exit(0);
                 }
                 _ if id.starts_with("profile:") => {

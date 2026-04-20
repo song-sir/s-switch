@@ -11,7 +11,8 @@ mod symlink;
 mod tray;
 
 use commands::AppState;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use tauri::{Manager, RunEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -19,8 +20,11 @@ pub fn run() {
     let config = platform::load_config().expect("Failed to load config");
     platform::ensure_repo_dirs(&config).expect("Failed to create repo directories");
 
+    let force_quit = Arc::new(AtomicBool::new(false));
+    let force_quit_run = Arc::clone(&force_quit);
+
     tauri::Builder::default()
-        .setup(|app| {
+        .setup(move |app| {
             let icon_bytes = include_bytes!("../icons/128x128.png");
             let icon = tauri::image::Image::from_bytes(icon_bytes)?;
             if let Some(window) = app.get_webview_window("main") {
@@ -28,7 +32,8 @@ pub fn run() {
             }
 
             let app_handle = app.handle().clone();
-            tray::setup_tray(&app_handle).expect("Failed to setup system tray");
+            tray::setup_tray(&app_handle, Arc::clone(&force_quit))
+                .expect("Failed to setup system tray");
 
             if let Some(window) = app.get_webview_window("main") {
                 let app_handle_close = app.handle().clone();
@@ -100,14 +105,11 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|app_handle, event| {
+        .run(move |app_handle, event| {
             if let RunEvent::ExitRequested { api, .. } = &event {
-                // When minimize_to_tray is enabled and window is hidden,
-                // Tauri fires ExitRequested because no visible windows remain.
-                // Prevent the app from exiting so it stays alive in the tray.
                 let state = app_handle.state::<AppState>();
                 let minimize = state.config.lock().unwrap().minimize_to_tray;
-                if minimize {
+                if minimize && !force_quit_run.load(Ordering::Relaxed) {
                     api.prevent_exit();
                 }
             }
