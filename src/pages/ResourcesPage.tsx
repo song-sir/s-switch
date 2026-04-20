@@ -1,14 +1,16 @@
 import { useParams } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useResources } from "../hooks/useResources";
+import { useResources, useDeleteResource } from "../hooks/useResources";
 import { Header } from "../components/layout/Header";
 import { ResourceList } from "../components/resource/ResourceList";
 import { ImportDialog } from "../components/resource/ImportDialog";
 import { SkillAddDialog } from "../components/resource/SkillAddDialog";
+import { ResourceDeleteDialog } from "../components/resource/ResourceDeleteDialog";
 import { useAppStore } from "../stores/appStore";
+import { useProjects } from "../hooks/useProjects";
 import { api } from "../lib/tauri";
-import type { Category } from "../lib/types";
+import type { Category, Resource } from "../lib/types";
 
 const categoryTitles: Record<string, string> = {
   all: "All Resources", skill: "Skills", agent: "Agents", rule: "Rules", command: "Commands",
@@ -23,6 +25,10 @@ export function ResourcesPage() {
   const [showImport, setShowImport] = useState(false);
   const [showSkillAdd, setShowSkillAdd] = useState(false);
   const showToast = useAppStore((s) => s.showToast);
+
+  const deleteMutation = useDeleteResource();
+  const { data: projects = [] } = useProjects();
+  const [deleteTarget, setDeleteTarget] = useState<Resource | null>(null);
 
   // Sort: global rules first, then alphabetical
   const sortedResources = useMemo(() => {
@@ -58,6 +64,24 @@ export function ResourcesPage() {
     await refresh();
   };
 
+  const handleDeleteResource = async () => {
+    if (!deleteTarget) return;
+    const projectRefs = projects.map((p) => ({ id: p.id, path: p.path }));
+    try {
+      await deleteMutation.mutateAsync({
+        category: deleteTarget.category,
+        name: deleteTarget.name,
+        projectPaths: projectRefs,
+      });
+      showToast(`${deleteTarget.name} deleted`, "success");
+      setDeleteTarget(null);
+      await refresh();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
+      showToast(`Delete failed: ${msg}`, "error");
+    }
+  };
+
   return (
     <div>
       <Header
@@ -81,7 +105,7 @@ export function ResourcesPage() {
           </div>
         }
       />
-      <ResourceList resources={sortedResources} isLoading={isLoading} />
+      <ResourceList resources={sortedResources} isLoading={isLoading} onDelete={(r) => setDeleteTarget(r)} />
       {showImport && (
         <ImportDialog
           onClose={() => setShowImport(false)}
@@ -96,6 +120,14 @@ export function ResourcesPage() {
             setShowSkillAdd(false);
             await refresh();
           }}
+        />
+      )}
+      {deleteTarget && (
+        <ResourceDeleteDialog
+          resourceName={deleteTarget.name}
+          category={deleteTarget.category}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleDeleteResource}
         />
       )}
     </div>

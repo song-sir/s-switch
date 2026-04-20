@@ -4,9 +4,10 @@ import { ResourceCard } from "./ResourceCard";
 interface ResourceListProps {
   resources: Resource[];
   isLoading: boolean;
+  onDelete?: (resource: Resource) => void;
 }
 
-export function ResourceList({ resources, isLoading }: ResourceListProps) {
+export function ResourceList({ resources, isLoading, onDelete }: ResourceListProps) {
   if (isLoading) {
     return <div className="flex items-center justify-center py-12 text-gray-500">Loading resources...</div>;
   }
@@ -21,7 +22,7 @@ export function ResourceList({ resources, isLoading }: ResourceListProps) {
   return (
     <div className="grid gap-3">
       {resources.map((resource) => (
-        <ResourceCard key={resource.id} resource={resource} />
+        <ResourceCard key={resource.id} resource={resource} onDelete={onDelete} />
       ))}
     </div>
   );
