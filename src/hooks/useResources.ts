@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/tauri";
-import type { Category } from "../lib/types";
+import type { Category, ProjectRef } from "../lib/types";
 
 export function useResources(category: Category | "all") {
   const queryClient = useQueryClient();
@@ -23,4 +23,17 @@ export function useResources(category: Category | "all") {
   };
 
   return { ...query, refresh };
+}
+
+export function useDeleteResource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { category: string; name: string; projectPaths: ProjectRef[] }) => {
+      await api.deleteResource(params.category, params.name, params.projectPaths);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+      queryClient.invalidateQueries({ queryKey: ["install-status"] });
+    },
+  });
 }
