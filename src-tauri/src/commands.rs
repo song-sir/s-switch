@@ -479,6 +479,7 @@ pub fn import_from_local(
     state: State<'_, AppState>,
     source_path: String,
     category: String,
+    overwrite: Option<bool>,
 ) -> Result<String, String> {
     let config = state.config.lock().unwrap();
     let source = std::path::PathBuf::from(&source_path);
@@ -500,7 +501,16 @@ pub fn import_from_local(
     let target = repo.join(dirname).join(&name);
 
     if target.exists() {
-        return Err(format!("Resource already exists: {}", name));
+        if overwrite.unwrap_or(false) {
+            // Remove existing resource before overwriting
+            if target.is_dir() {
+                fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
+            } else {
+                fs::remove_file(&target).map_err(|e| e.to_string())?;
+            }
+        } else {
+            return Err(format!("Resource already exists: {}", name));
+        }
     }
 
     if source.is_dir() {
