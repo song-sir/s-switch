@@ -7,7 +7,7 @@ AI Agent 资源管理器 — 通过软链接管理 skills、agents、rules、com
 | 项目 | 说明 |
 |------|------|
 | 技术栈 | Tauri 2.x (Rust) + React 18 + TypeScript + Vite + TailwindCSS v4 |
-| 当前版本 | **v0.9.0**（2026-04-15），系统托盘功能已完成 |
+| 当前版本 | **v0.10.0**（2026-04-20），资源删除 + 导入覆盖功能已完成 |
 | 数据存储 | 文件系统扫描 + SQLite（仅项目管理）+ 文件系统实时检测（安装状态） |
 | 状态管理 | Zustand (UI) + TanStack Query (数据) |
 | 资源仓库 | `~/.s-switch/`（skills/agents/rules/commands/repos/configs） |
@@ -15,9 +15,11 @@ AI Agent 资源管理器 — 通过软链接管理 skills、agents、rules、com
 | 配置文件 | `~/.s-switch/config.json`（启动时自动合并默认配置） |
 | 参考项目 | `cc-switch`（`/Users/user/Downloads/workspace/usong/cc-switch`） |
 
-### 已完成的功能（v0.1.0 ~ v0.8.0）
+### 已完成的功能（v0.1.0 ~ v0.10.0）
 
 - **资源管理**：四种资源类型（skills/agents/rules/commands），文件系统扫描，导入（本地+skills.sh），在线编辑，删除
+- **资源删除**（v0.10.0）：删除前自动卸载所有平台的软链接（user + project scope），支持目录型 rule 的子文件独立删除，删除子文件后自动清理空目录，仓库来源资源不可删除（由仓库管理统一处理）
+- **导入覆盖**（v0.10.0）：导入时自动检测重名资源，逐个确认「跳过/覆盖」，完成后显示汇总（imported/overwritten/skipped）
 - **软链接安装**：多平台（Claude Code/OpenCode）× 多作用域（user/project），实时文件系统检测
 - **全局 Rule**：SONG.md → CLAUDE.md/AGENTS.md，仅 user scope，各页面特殊处理
 - **项目管理**：注册/删除项目，project scope 安装/卸载，可编辑 description
@@ -62,7 +64,7 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | `lib.rs` | Tauri 入口，加载配置，注册插件和所有 commands，`setup()` 设置窗口图标 + 初始化系统托盘，`run()` 回调拦截 `RunEvent::ExitRequested`（minimize_to_tray 时阻止退出） |
 | `tray.rs` | 系统托盘模块：`build_tray_menu`（读取各平台 profile 列表构建菜单）、`setup_tray`（初始化托盘，id="main"）、`handle_profile_switch`（应用 profile + rebuild + emit event）、`rebuild_tray_menu`（重建菜单，profile 变更时调用） |
 | `main.rs` | 调用 `lib.rs` 的 `run()` |
-| `commands.rs` | 所有 `#[tauri::command]` 函数（37 个：15 个资源管理 + 2 个项目管理 + 7 个配置 profile + 9 个 Git 仓库 + 3 个 skills.sh + 1 个托盘 `rebuild_tray_menu`），使用 `AppState` 管理共享配置。内部维护 `LocalRepoEntry` 结构和 `load_local_repos`/`save_local_repos` 辅助函数（JSON 持久化本地仓库到 `local_repos.json`），`scan_repos_for_category` 辅助函数同时扫描 clone 和 local repos |
+| `commands.rs` | 所有 `#[tauri::command]` 函数（38 个：16 个资源管理 + 2 个项目管理 + 7 个配置 profile + 9 个 Git 仓库 + 3 个 skills.sh + 1 个托盘 `rebuild_tray_menu`），使用 `AppState` 管理共享配置。内部维护 `LocalRepoEntry` 结构和 `load_local_repos`/`save_local_repos` 辅助函数（JSON 持久化本地仓库到 `local_repos.json`），`scan_repos_for_category` 辅助函数同时扫描 clone 和 local repos |
 | `scanner.rs` | 文件系统扫描（懒加载 + 刷新），description 提取（含 YAML 多行 `|`/`>` 支持），同时扫描本地目录、`repos/*/` 克隆仓库和 `local_repos.json` 注册的本地仓库资源 |
 | `symlink.rs` | 跨平台软链接创建/删除/验证，冲突检测，目录清理（`clean_dir_for_symlink`） |
 | `platform.rs` | 配置加载/保存/合并，平台检测，路径解析（`resolve_target_path`、`resolve_global_rule_target`、`is_global_rule`、`sub_path_from_rel`、`expand_tilde`） |
@@ -78,29 +80,31 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 | 文件/目录 | 职责 |
 |-----------|------|
 | `App.tsx` | 路由定义 + `ScrollRestorer` 组件（保存/恢复各页面滚动位置）+ `Toast` 渲染 + 监听 `profile-changed` Tauri event（invalidate React Query 缓存） |
-| `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新+Toast反馈，导入入口，skills.sh 入口，全局 rule 排顶部） |
-| `pages/ResourceDetailPage.tsx` | 资源详情页（安装管理 + 可编辑资源内容，全局 rule 隐藏项目级别、显示 Global 标志） |
+| `pages/ResourcesPage.tsx` | 资源列表页（按分类过滤，懒加载，刷新+Toast反馈，导入入口，skills.sh 入口，全局 rule 排顶部，资源删除对话框管理） |
+| `pages/ResourceDetailPage.tsx` | 资源详情页（安装管理 + 可编辑资源内容 + 删除按钮，全局 rule 隐藏项目级别、显示 Global 标志，仓库资源隐藏删除按钮） |
 | `pages/ProjectPage.tsx` | 项目详情页（信息卡 + 可编辑 description + 四分类资源手风琴 + project scope 安装/卸载 + 删除项目，排除全局 rule） |
 | `pages/PlatformPage.tsx` | 平台管理页（信息卡 + Resources/Config 双 Tab，Resources tab: 资源手风琴 + user scope 安装/卸载 + 全局 rule 排顶部+Global 标志；Config tab: 多 profile 配置管理） |
 | `pages/SettingsPage.tsx` | 设置页（仓库路径，「关闭时最小化到托盘」toggle，平台列表） |
 | `pages/RepoPage.tsx` | 仓库详情页（信息卡 + 四分类资源手风琴（纯展示，无安装按钮）+ pull/delete/switch branch 操作 + clone 进度条，根据 `repo_type` 适配 UI：local 类型隐藏 Pull/Branch Switcher/Last Sync，Delete 改为 Remove） |
 | `components/layout/` | Sidebar（分类导航+平台+仓库+项目+设置）、Header（标题+刷新+操作按钮）、Toast（右下角通知） |
-| `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand，全局 rule 显示 Global 标志，仓库资源显示来源标签如 `[superpowers]`） |
-| `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态） |
-| `components/resource/ImportDialog.tsx` | 导入对话框（分类感知、文件/目录类型区分、多选批量导入） |
+| `components/resource/ResourceCard.tsx` | 资源卡片（点击跳转详情页，目录型 rule 可展开子文件，展开状态存 Zustand，全局 rule 显示 Global 标志，仓库资源显示来源标签如 `[superpowers]`，顶级资源和子文件都有删除按钮） |
+| `components/resource/ResourceList.tsx` | 资源列表（loading/empty 状态，`onDelete` 回调透传给 ResourceCard） |
+| `components/resource/ImportDialog.tsx` | 导入对话框（分类感知、文件/目录类型区分、多选批量导入、重名资源逐个确认跳过/覆盖、完成后汇总） |
+| `components/resource/ResourceDeleteDialog.tsx` | 资源删除确认对话框（显示资源名称和分类，checkbox 确认后执行删除） |
+| `components/resource/ResourceOverwriteDialog.tsx` | 导入覆盖确认对话框（显示重名资源名称和来源路径，跳过/覆盖两个按钮） |
 | `components/resource/SkillAddDialog.tsx` | 从 skills.sh 添加 skill 对话框（三阶段：输入源 → 选择 skills → 下载进度，支持 owner/repo 和 skills.sh URL 输入格式） |
 | `components/resource/PlatformIcon.tsx` | 平台图标按钮（安装=原色+平台色背景，未安装=opacity-30+grayscale） |
 | `components/project/` | ProjectAddDialog、ProjectResourceCard、ProjectDeleteDialog |
 | `components/repo/` | RepoAddDialog（统一入口，clone/register）、RepoDeleteDialog（repo_type 感知）、RepoPullDialog |
 | `components/config/` | ConfigPanel（分发）、ConfigEditor（Claude Code）、OpenCodeConfigEditor、OhMyOpenCodeEditor、ProfileList、ModelForm、ApiForm |
-| `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 |
+| `hooks/useResources.ts` | TanStack Query hooks，懒加载 + 刷新 + `useDeleteResource` mutation（invalidate resources + install-status 缓存） |
 | `hooks/useInstallations.ts` | 安装状态检测（文件系统）、安装/卸载 mutations |
 | `hooks/useProjects.ts` | 项目 CRUD hooks + 删除（卸载软链接+删 DB） |
 | `hooks/useConfigProfiles.ts` | Config profile CRUD + apply hooks，mutations onSuccess 调用 `rebuildTrayMenu` 同步托盘菜单 |
 | `hooks/useRepos.ts` | 仓库 CRUD + clone/registerLocalRepo/pull/delete/switch_branch |
 | `stores/appStore.ts` | Zustand 全局状态（选中平台、侧边栏、展开状态、Tab 状态、Toast） |
 | `lib/types.ts` | TypeScript 类型定义（Resource, Repo, InstallStatus, ConfigProfile, SkillEntry, DownloadResult 等） |
-| `lib/tauri.ts` | Tauri invoke 封装（37 个 typed API wrappers，含 `rebuildTrayMenu`） |
+| `lib/tauri.ts` | Tauri invoke 封装（38 个 typed API wrappers，含 `deleteResource`、`checkResourceExists`、`importFromLocal` overwrite、`rebuildTrayMenu`） |
 | `lib/db.ts` | 前端 SQLite helper（singleton Database，仅项目 CRUD） |
 
 ## 核心流程
@@ -124,6 +128,35 @@ Description 提取：所有 `.md` 文件通过 YAML frontmatter 中的 `descript
 - **卸载**: `uninstall_resource` → `symlink::remove_link`
 - **目录 rule 冲突**: `clean_dir_for_symlink` 清理后再安装
 - **子文件 rule**: `sub_path_from_rel` 保留父目录路径
+
+### 资源删除（v0.10.0）
+
+```
+前端 useDeleteResource() → api.deleteResource(relPath, category, name, projectPaths)
+  → Rust delete_resource(rel_path, category, name, project_paths)
+    → 用 rel_path 定位源文件（支持子文件路径如 rules/my-dir/child.md）
+    → 对每个平台 × scope:
+        is_global = is_global_rule(platform, category, name)
+        如果已安装 (check_target → AlreadyLinked) → symlink::remove_link
+    → 删除源文件 (remove_file / remove_dir_all)
+    → 如果是子文件且父目录已空 → 自动清理空目录
+    → 返回 Ok(())
+```
+
+**限制**：仓库来源资源（`resource.repo_id` 不为空）不可删除，由仓库管理统一处理。
+
+### 导入覆盖（v0.10.0）
+
+```
+前端 ImportDialog handleImport():
+  → Phase 1: 对每个选中文件调用 checkResourceExists(category, name)
+    → 分为 newItems（无冲突）和 conflicts（已存在）
+  → Phase 2: 批量导入 newItems
+  → Phase 3: 对每个 conflict 弹出 ResourceOverwriteDialog
+    → 用户选择 Skip → 跳过，统计 skipped+1
+    → 用户选择 Overwrite → importFromLocal(path, category, true)，统计 overwritten+1
+  → 全部处理完毕 → 显示汇总（imported / overwritten / skipped）
+```
 
 ### 全局 Rule（SONG.md）
 
@@ -216,6 +249,7 @@ npx tsc --noEmit     # TypeScript 类型检查（metadata.ts 有 2 个预存错�
 | v0.7.0 | 2026-04-14 | Git 仓库管理（clone/local/pull/branch/delete）+ 本地仓库支持 |
 | v0.8.0 | 2026-04-14 | Skills.sh 集成（GitHub Trees API + raw URL 下载） |
 | v0.9.0 | 2026-04-15 | 系统托盘（托盘图标、Profile 快捷切换、minimize-to-tray、前端同步） |
+| v0.10.0 | 2026-04-20 | 资源删除（自动卸载软链接、子文件独立删除、空目录清理）、导入覆盖（逐个确认跳过/覆盖、汇总统计） |
 
 ## 文档索引
 
@@ -248,3 +282,5 @@ npx tsc --noEmit     # TypeScript 类型检查（metadata.ts 有 2 个预存错�
 16. **系统托盘 minimize-to-tray 必须拦截 ExitRequested**：`window.hide()` 后 Tauri 认为没有可见窗口会触发 `RunEvent::ExitRequested` 退出应用。必须在 `.build().run(callback)` 回调中读取 `minimize_to_tray` 状态，若开启则调用 `api.prevent_exit()`。仅拦截 `CloseRequested` + `prevent_close()` + `hide()` 是不够的。
 17. **Tauri 2 tray API 实际签名**：`TrayIconBuilder::with_id("main")` 只接受一个参数（ID 字符串），不是 `with_id(app, "main")`。左键点击弹出菜单用 `show_menu_on_left_click(true)`，不是 `menu_on_left_click(true)`（已废弃）。
 18. **托盘菜单 ID 用 `:` 分隔**：profile 菜单项 ID 格式为 `profile:{platform_id}:{profile_name}`，用 `:` 而不是 `_`，因为 `platform_id` 本身含下划线（如 `claude_code`），用 `_` 拆分会解析错误。
+19. **资源删除用 rel_path 定位**：`delete_resource` 使用 `rel_path`（如 `rules/my-dir/child.md`）定位源文件，而非 `category + name` 拼接。后者对子文件会丢失中间目录层级。`category + name` 仅用于 global rule 判断和 platform mapping 检查。
+20. **导入覆盖不中断已有 symlink**：`import_from_local(overwrite=true)` 直接删除旧文件再复制新文件，已有 symlink 指向同一路径会自动恢复（symlink 按路径解析，不按 inode）。仅在复制中途失败时才会短暂断链。
