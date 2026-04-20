@@ -9,6 +9,8 @@ import {
   useInstallResource,
   useUninstallResource,
 } from "../hooks/useInstallations";
+import { useDeleteResource } from "../hooks/useResources";
+import { ResourceDeleteDialog } from "../components/resource/ResourceDeleteDialog";
 import { PlatformIcon } from "../components/resource/PlatformIcon";
 import { useAppStore } from "../stores/appStore";
 import type { Category, InstallStatus } from "../lib/types";
@@ -116,6 +118,9 @@ export function ResourceDetailPage() {
 
   const isToggling = installMutation.isPending || uninstallMutation.isPending;
 
+  const deleteMutation = useDeleteResource();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
   // Check if this is a global rule (user-scope only, no project-level install)
   const isGlobalRule = resource?.category === "rule" && settings
     && Object.values(settings.platforms).some((p) => p.global_rule?.source === resource?.name);
@@ -144,6 +149,22 @@ export function ResourceDetailPage() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!resource) return;
+    try {
+      await deleteMutation.mutateAsync({
+        category: resource.category,
+        name: resource.name,
+        projectPaths: projectRefs,
+      });
+      showToast(`${resource.name} deleted`, "success");
+      navigate(-1);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error";
+      showToast(`Delete failed: ${msg}`, "error");
+    }
+  };
+
   if (!resource) {
     return (
       <div className="p-6">
@@ -167,6 +188,14 @@ export function ResourceDetailPage() {
         )}
         {resource.repo_id && (
           <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">[{resource.repo_id}]</span>
+        )}
+        {!resource.repo_id && (
+          <button
+            onClick={() => setShowDeleteDialog(true)}
+            className="ml-auto text-sm text-red-500 hover:text-red-700 border border-red-300 rounded-md px-2 py-0.5 hover:bg-red-50"
+          >
+            Delete
+          </button>
         )}
       </div>
 
@@ -236,6 +265,14 @@ export function ResourceDetailPage() {
             className="w-full min-h-[400px] p-4 text-sm font-mono bg-gray-900 text-gray-200 rounded-lg border-2 border-transparent focus:border-blue-500 focus:outline-none resize-y"
           />
         </div>
+      )}
+      {showDeleteDialog && resource && (
+        <ResourceDeleteDialog
+          resourceName={resource.name}
+          category={resource.category}
+          onClose={() => setShowDeleteDialog(false)}
+          onConfirm={() => { setShowDeleteDialog(false); handleDelete(); }}
+        />
       )}
     </div>
   );
